@@ -16,7 +16,9 @@ const S = {
   lang: 'zh-CN', page: 'library', sub: '', arg: '', q: '', priceTab: 'api',
   libType: 'all', favOnly: false, cmpOn: false, cmpIds: [], open: {}, cat: '',
   manualOpen: false, expId: '', expVals: {},
-  anchor: '', anchorLock: 0, secMode: false, calcText: '', cnOnly: false   /* 锦囊页：分类行目录高亮 / 整理分组模式 */
+  anchor: '', anchorLock: 0, secMode: false, calcText: '', cnOnly: false,   /* 锦囊页：分类行目录高亮 / 整理分组模式 */
+  select: false, selIds: [], selAt: 0,   /* 多选分享（2026-12-14）：专用页头 / 勾选圆 / 400ms 防穿透时间戳 */
+  toolsOpen: false                       /* 页头滑杆 Tune 工具菜单（分类管理 / 多选分享） */
 };
 const LANGS = [
   ['zh-CN', '简体中文'], ['zh-TW', '繁體中文'], ['en-US', 'English'],
@@ -176,7 +178,8 @@ function proSubText() {
   if (sv.lines.length > 0) return t('mine.pro.free.save', calcFmtCny(sv.paid), calcFmtCny(sv.sub));
   return t('mine.pro.free.pitch');
 }
-const LIMIT_PROMPT = 30, LIMIT_CAT = 3, LIMIT_FOLLOW = 1;
+/* 2026-12-14 对齐手机 PromptRepo.FREE_LIMIT：免费自建上限 20（原 30）；fork 不占额度（额度按非 fork 自建数算） */
+const LIMIT_PROMPT = 20, LIMIT_CAT = 3, LIMIT_FOLLOW = 1;
 /* App LibraryPage.QUOTA_SHOW_AT：免费版自建条数达到这个数才在页头显示「N/30」分母 */
 const LIB_QUOTA_SHOW_AT = 20;
 
@@ -222,7 +225,12 @@ const IC = {
   edit: () => svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>', 15, 1.8, '#667788'),
   share: () => svg('<path d="M12 15V4M8 8l4-4 4 4"/><path d="M4 14v5h16v-5"/>', 16, 1.8, '#667788'),
   check: () => svg('<path d="M4 12l5 5L20 6"/>', 15, 2, '#0A59F7'),
-  refresh: () => svg('<path d="M20 11a8 8 0 10-2.5 5.8"/><path d="M20 5v6h-6"/>', 15, 2, '#182431')
+  refresh: () => svg('<path d="M20 11a8 8 0 10-2.5 5.8"/><path d="M20 5v6h-6"/>', 15, 2, '#182431'),
+  /* 2026-12-14 我的版 / 多选 / 滑杆工具：卡片「改」19 线性铅笔、页头 Tune 三条滑杆、返回白 chevron、勾选 currentColor */
+  editL: () => svg('<path d="M4 20 L4 16.2 L15.9 4.3 L19.7 8.1 L7.8 20 Z M13.6 6.6 L17.4 10.4"/>', 19, 1.8, 'currentColor'),
+  tune: () => svg('<path d="M21 6 H16.2 M11.8 6 H3 M21 12 H10.2 M5.8 12 H3 M21 18 H18.2 M13.8 18 H3 M14 3.5 V8.5 M8 9.5 V14.5 M16 15.5 V20.5"/>', 18, 2, '#FFFFFF'),
+  chevLW: () => svg('<path d="M15 5l-7 7 7 7"/>', 20, 2.4, '#FFFFFF'),
+  checkCur: () => svg('<path d="M4 12l5 5L20 6"/>', 15, 2.4, 'currentColor')
 };
 /* App PricingData.PRICE_UPDATED_AT（比价数据截至日，对比页副标题用） */
 const PRICE_UPDATED_AT = '2026-10-13';
@@ -356,6 +364,22 @@ function parseHash() {
   return { main: main, sub: main === parts[0] ? (parts[1] || '') : '', arg: main === parts[0] ? parts.slice(2).join('/') : '' };
 }
 function goHash(h) { location.hash = h; }
+/* 切页签（dock / 侧栏 nav）：多选态先退出多选，再走正常路由（2026-12-14）。
+ * 多选时当前历史项是进多选时 push 的 {izySel:1} 同 URL 项：直接 replaceState 成目标页签再 render，
+ * 避免「history.back() 消费 + goHash」两条历史任务竞态（实测会反过来把刚跳的页签弹回库页），也不多出空历史项。 */
+function navTo(p) {
+  if (S.select) {
+    S.select = false; S.selIds = []; S.expId = ''; S.toolsOpen = false;
+    closeTools();
+    syncSelClass();
+    try {
+      history.replaceState(null, '', '#' + p);
+      render();
+      return;
+    } catch (e) { /* 退回普通跳转 */ }
+  }
+  goHash(p);
+}
 
 /* ══════════ 外壳 ══════════ */
 const NAV = [
@@ -388,9 +412,11 @@ function buildChrome() {
     </div>`;
   bindDockTouch();
   syncShellH();
-  document.querySelectorAll('#dock [data-p]').forEach(b => b.onclick = function () { goHash(b.dataset.p); });
+  document.querySelectorAll('#dock [data-p]').forEach(b => b.onclick = function () { navTo(b.dataset.p); });
   document.querySelectorAll('.navbtn').forEach(function (b, i) {
     b.className = 'navbtn' + (S.page === NAV[i].p ? ' on' : '');
+    /* 2026-12-14：侧栏 nav 之前没绑点击（桌面点不动）；同时承担「多选态切页签先退出多选」 */
+    b.onclick = function () { navTo(b.dataset.p); };
   });
   const sel = document.getElementById('langPick');
   sel.innerHTML = LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
@@ -483,6 +509,13 @@ function render() {
   if (!S.ready) return;
   const r = parseHash();
   S.page = r.main; S.sub = r.sub; S.arg = r.arg ? decodeURIComponent(r.arg) : '';
+  // 菜单随路由/重绘收起（2026-12-14）
+  closeTools();
+  // 多选态只属于库页主视图：路由离开库页（页签/二级页）时自动清状态（正常退出走 navTo/exitSelect）
+  if (S.select && (S.page !== 'library' || S.sub)) {
+    S.select = false; S.selIds = []; S.expId = '';
+  }
+  document.body.classList.toggle('selecting', !!S.select);
   // App 路由口径：二级页是 push 进来的全屏页，盖住底部 Dock（网页同步隐藏）
   document.body.classList.toggle('insub', !!S.sub);
   // App aboutToAppear / onTabSwitched 口径：进入比价页一律全折叠，展开态不跨页保留
@@ -498,11 +531,58 @@ function render() {
   c.scrollTop = 0;
 }
 
-/* ══════════ 库 ══════════ */
+/* ══════════ MY（web-core 共享层）运行时适配 ══════════
+ * my_core.js 在 app.js 之后加载（index.html 脚本顺序），所以一律在调用时取 window.MY；
+ * 某方法尚未加载 / 抛错时退回本文件旧实现，避免半成品阶段整页白屏。
+ * 契约：web-core 负责 forkBuiltin / allPrompts 去重 / varValues / useText / packBuild 等，本文件只调不实现。 */
+function myFn(name) {
+  return (window.MY && typeof window.MY[name] === 'function') ? window.MY[name].bind(window.MY) : null;
+}
+/* 卡片「我的版」标：fork / 我的版（originId 非空）或相对原版已改（对齐手机 PromptMeta.showMineBadge） */
+function showMineBadge(p) {
+  if (!p || p.builtin) return false;
+  if (p.originId) return true;
+  const f = myFn('isEdited');
+  if (f) { try { return !!f(p); } catch (e) { } }
+  return false;
+}
+/* 卡片来源短标：内置走 srcShort；自建/我的版有 originSrc 走 MY.sourceShort；无则空串（不出现两个来源） */
+function cardSource(p) {
+  if (!p) return '';
+  if (p.builtin) return srcShort(p);
+  const f = myFn('sourceShort');
+  if (f) { try { const s = f(p); if (s) return s; } catch (e) { } }
+  return p.originSrc || '';
+}
+/* fork 出的「我的版」沿用内置原条目 id（排序/推荐位继承，R162）；自建/导入用自己 id */
+function ordKey(p) { return (p && p.originId) ? p.originId : (p && p.id ? p.id : ''); }
+/* 非 fork 自建数（额度口径：fork 不占免费额度，对齐手机 countUser） */
+function selfCountNonFork() {
+  const f = myFn('selfPrompts');
+  let list = null;
+  if (f) { try { list = f(); } catch (e) { } }
+  if (!list) list = selfPrompts();
+  return list.filter(function (x) { return !x.originId; }).length;
+}
+/* 我的偏好是否已设置：优先 MY.hasPrefs()；未加载时直接读 izy.prefs 兜底 */
+function myHasPrefs() {
+  const f = myFn('hasPrefs');
+  if (f) { try { return !!f(); } catch (e) { } }
+  const pr = store.get('izy.prefs', {}) || {};
+  return ['identity', 'domain', 'language', 'tone', 'length', 'format', 'avoid'].some(function (k) {
+    return String(pr[k] == null ? '' : pr[k]).trim().length > 0;
+  });
+}
 function selfPrompts() { return store.get(LS.prompts, []); }
 /* 被删除的内置条目（App：DB 行置 deletedAt，库页不再出现、回收站可恢复） */
 function hiddenBuilt() { return store.get(LS.hidden, []); }
+/* 全量可见条目：优先走 MY.allPrompts()（fork 去重：有未删我的版时隐藏内置原行、fork 不占额度） */
 function allPrompts() {
+  const f = myFn('allPrompts');
+  if (f) { try { return f(); } catch (e) { } }
+  return allPromptsLegacy();
+}
+function allPromptsLegacy() {
   const hidden = hiddenBuilt();
   const use = store.get(LS.usage, {});
   const bfav = store.get(LS.bfav, []);
@@ -615,35 +695,164 @@ const LS_LIB = { open: 'izy.lib_open', rec: 'izy.lib_rec', recPos: 'izy.lib_recp
 function libOpenSecs() { return store.get(LS_LIB.open, [SEC_REC, SEC_FAV]); }
 function libRecIds() { return store.get(LS_LIB.rec, DATA.defaultRecommend || []); }
 function libRecPos() { return store.get(LS_LIB.recPos, 0); }
-function viewLibrary() {
-  const self = selfPrompts();
+/* 库页固定头部（封面页头 + 搜索 + 分类行）。
+ * 2026-12-14 与手机对齐：
+ *   · 页头按钮顺序：＋ / 滑杆 Tune 工具菜单 / 收藏 / 回收站（最右，角标保留）；
+ *   · 多选态整块换成专用页头（返回圆钮 + 多选分享 + 共 N 条 + 分享），隐藏搜索框；两套页头都在 DOM 里，
+ *     用 .libwrap.selmode 切换显示，进出多选只切 class + 重绘卡片，列表滚动位不丢。 */
+function libFixHTML() {
   const built = (DATA.builtinPrompts || []).length;
-  const q = libQuota(self.length, built);
+  const q = libQuota(selfCountNonFork(), built);
   const trashCount = store.get(LS.trash, []).length;
   const white = function (s) { return s.replace(/stroke="[^"]*"/g, 'stroke="#FFFFFF"'); };
-  /* App LibraryPage：页头（封面 + 标题 + 回收站 / ＋ / 收藏）、搜索、分类行固定，只有下面的列表滚动 */
-  return `<div class="libwrap">
-    <div class="libfix">
-      <div class="cover libcover tail"><img src="${esc(coverImgUrl())}" alt=""><div class="scrim"></div><div class="fblur"></div><div class="fade"></div>
-        <div class="libtop">
-          <div class="lt-l"><h1>${esc(t('tab.library'))}</h1>
-            <div class="libquota ${q.full ? 'full' : ''}"><span>${esc(q.txt)}</span>${q.full ? `<button class="upgrade" id="goPro">${esc(t('lib.pro.upgrade'))}</button>` : ''}</div></div>
-          <button class="gbtn" id="goTrash" aria-label="${esc(t('web.trash.entry'))}">${white(IC.trashL())}${trashCount ? `<i class="badge">${trashCount > 99 ? '99+' : trashCount}</i>` : ''}</button>
-          <button class="gbtn" id="goImport" aria-label="+">${white(IC.plus())}</button>
-          <button class="gbtn ${S.favOnly ? 'on' : ''}" id="favOnly" aria-label="${esc(t('lib.fav'))}">${IC.star(S.favOnly).replace(/#98A1A9/g, '#FFFFFF').replace(/#F5A623/g, '#FFD666')}</button>
-        </div>
+  const selN = S.selIds.length;
+  return `<div class="cover libcover tail"><img src="${esc(coverImgUrl())}" alt=""><div class="scrim"></div><div class="fblur"></div><div class="fade"></div>
+      <div class="libtop libnorm">
+        <div class="lt-l"><h1>${esc(t('tab.library'))}</h1>
+          <div class="libquota ${q.full ? 'full' : ''}"><span>${esc(q.txt)}</span>${q.full ? `<button class="upgrade" id="goPro">${esc(t('lib.pro.upgrade'))}</button>` : ''}</div></div>
+        <button class="gbtn" id="goImport" aria-label="+">${white(IC.plus())}</button>
+        <button class="gbtn ${S.toolsOpen ? 'on' : ''}" id="tuneBtn" aria-label="${esc(t('cat.title'))}" aria-haspopup="menu" aria-expanded="${S.toolsOpen ? 'true' : 'false'}">${white(IC.tune())}</button>
+        <button class="gbtn ${S.favOnly ? 'on' : ''}" id="favOnly" aria-label="${esc(t('lib.fav'))}">${IC.star(S.favOnly).replace(/#98A1A9/g, '#FFFFFF').replace(/#F5A623/g, '#FFD666')}</button>
+        <button class="gbtn" id="goTrash" aria-label="${esc(t('web.trash.entry'))}">${white(IC.trashL())}${trashCount ? `<i class="badge">${trashCount > 99 ? '99+' : trashCount}</i>` : ''}</button>
       </div>
-      <div class="search lib-search">${IC.searchL()}<input type="search" id="q" value="${esc(S.q)}" placeholder="${esc(t('lib.search'))}">
-        ${S.q ? `<span class="clear" id="qc">${IC.close()}</span>` : ''}</div>
-      <div class="catrow" id="catrow"><span class="catinner" id="cats"></span><span class="cathint">${esc(t('lib.cat.hint'))}</span></div>
+      <div class="selhead libsel">
+        <button class="selback" id="selBack" aria-label="${esc(t('common.back'))}">${IC.chevLW()}</button>
+        <div class="selttl"><b>${esc(t('lib.sel'))}</b><i id="selCount">${esc(t('lib.count', selN))}</i></div>
+        <button class="selshare" id="selShare">${esc(t('detail.share'))}</button>
+      </div>
     </div>
+    <div class="search lib-search">${IC.searchL()}<input type="search" id="q" value="${esc(S.q)}" placeholder="${esc(t('lib.search'))}">
+      ${S.q ? `<span class="clear" id="qc">${IC.close()}</span>` : ''}</div>
+    <div class="catrow" id="catrow"><span class="catinner" id="cats"></span><span class="cathint">${esc(t('lib.cat.hint'))}</span></div>`;
+}
+function viewLibrary() {
+  /* App LibraryPage：页头（封面 + 标题 + 按钮）、搜索、分类行固定，只有下面的列表滚动 */
+  return `<div class="libwrap${S.select ? ' selmode' : ''}">
+    <div class="libfix" id="libfix">${libFixHTML()}</div>
     <div class="libscroll" id="libscroll"><div class="page libpage"><div id="list" class="plist"></div></div></div>
   </div>`;
+}
+
+/* ══════════ 多选分享（2026-12-14 对齐手机 LibraryPage.selectMode） ══════════
+ * 进入：push 一条同 URL 的历史（state.izySel=1），这样浏览器返回/侧滑只退出多选、不离开库页；
+ * 退出：返回圆钮 / 浏览器返回（popstate）/ 切页签 / 点分类胶囊；非返回退出时消费掉那条历史； */
+function syncSelClass() {
+  const on = !!S.select;
+  document.body.classList.toggle('selecting', on);
+  const wrap = document.querySelector('.libwrap');
+  if (wrap) wrap.classList.toggle('selmode', on);
+}
+function updateSelCount() {
+  const el = document.getElementById('selCount');
+  if (el) el.textContent = t('lib.count', S.selIds.length);
+}
+function toggleSel(id) {
+  const i = S.selIds.indexOf(id);
+  if (i >= 0) S.selIds = S.selIds.filter(function (x) { return x !== id; });
+  else S.selIds = S.selIds.concat([id]);
+}
+function selectedRecords() {
+  const byId = {};
+  libFiltered().forEach(function (p) { byId[p.id] = p; });
+  return S.selIds.map(function (id) { return byId[id]; }).filter(Boolean);
+}
+function enterSelect() {
+  if (S.select) return;
+  closeTools();
+  S.expId = '';
+  S.secMode = false;
+  S.selIds = [];
+  S.selAt = Date.now();
+  S.select = true;
+  /* 同 URL push 一条历史：返回只退出多选（popstate 拦截，不改 hash） */
+  try { history.pushState({ izySel: 1 }, '', location.href); } catch (e) { }
+  syncSelClass();
+  paintPrompts();
+  updateSelCount();
+}
+function exitSelect(fromBack) {
+  if (!S.select && S.selIds.length === 0) return;
+  S.select = false;
+  S.selIds = [];
+  S.expId = '';
+  S.toolsOpen = false;
+  syncSelClass();
+  paintPrompts();
+  updateSelCount();
+  /* 非浏览器返回退出（返回圆钮 / 切页签 / 点胶囊）：消费掉进多选时 push 的那条历史，避免多出空历史项 */
+  if (!fromBack && history.state && history.state.izySel) {
+    try { history.back(); } catch (e) { }
+  }
+}
+/* 多选「分享」= 导出组包：MY.packBuild → MY.downloadFile（格式与手机 PackService 互通） */
+function shareSelected() {
+  const recs = selectedRecords();
+  if (!recs.length) { toast(t('lib.sel.empty')); return; }
+  const pb = myFn('packBuild');
+  let out = '';
+  if (pb) { try { out = pb(recs); } catch (e) { out = ''; } }
+  let json = '';
+  if (typeof out === 'string') json = out;
+  else if (out) { try { json = JSON.stringify(out); } catch (e) { json = ''; } }
+  if (!json) { toast(t('lib.sel.fail')); return; }
+  const d = new Date();
+  const p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  const name = 'izyAether-pack-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '.json';
+  const dl = myFn('downloadFile');
+  if (dl) { try { dl(name, json, 'application/json'); } catch (e) { toast(t('lib.sel.fail')); return; } }
+  else { toast(t('lib.sel.fail')); return; }
+  toast(t('lib.sel.done', recs.length));
+  exitSelect(false);
+}
+
+/* ══════════ 页头滑杆 Tune 工具菜单（分类管理 / 多选分享） ══════════ */
+function closeTools() {
+  const m = document.getElementById('toolsMask');
+  if (m) m.remove();
+  S.toolsOpen = false;
+  const tb = document.getElementById('tuneBtn');
+  if (tb) {
+    tb.classList.remove('on');
+    tb.setAttribute('aria-expanded', 'false');
+  }
+}
+function openTools() {
+  if (S.toolsOpen) { closeTools(); return; }
+  const old = document.getElementById('toolsMask');
+  if (old) old.remove();
+  const btn = document.getElementById('tuneBtn');
+  const r = btn ? btn.getBoundingClientRect() : null;
+  const m = document.createElement('div');
+  m.className = 'mask toolsmask';
+  m.id = 'toolsMask';
+  m.innerHTML = `<div class="tmenu" id="toolsMenu" role="menu">
+      <button class="tmitem" id="tmCats" role="menuitem">${esc(t('cat.title'))}</button>
+      <div class="tmdiv"></div>
+      <button class="tmitem" id="tmSel" role="menuitem">${esc(t('lib.sel'))}</button>
+    </div>`;
+  document.body.appendChild(m);
+  S.toolsOpen = true;
+  if (btn) { btn.classList.add('on'); btn.setAttribute('aria-expanded', 'true'); }
+  const menu = m.querySelector('.tmenu');
+  if (menu) {
+    const w = 168;
+    const vw = window.innerWidth || 360;
+    const left = Math.min(vw - w - 12, Math.max(12, (r ? r.right : vw - 20) - w + 6));
+    const top = Math.min((window.innerHeight || 600) - 140, (r ? r.bottom : 70) + 8);
+    menu.style.left = left + 'px';
+    menu.style.top = Math.max(8, top) + 'px';
+  }
+  m.onclick = function (e) { if (e.target === m) closeTools(); };
+  const c1 = document.getElementById('tmCats');
+  if (c1) c1.onclick = function (e) { e.stopPropagation(); closeTools(); goHash('library/cats'); };
+  const c2 = document.getElementById('tmSel');
+  if (c2) c2.onclick = function (e) { e.stopPropagation(); closeTools(); enterSelect(); };
 }
 function libHasFilter() { return !!(S.cat || S.q || S.favOnly || S.libType !== 'all'); }
 function libGrouped() { return S.cat === '' && !String(S.q || '').trim() && !S.favOnly && S.libType === 'all'; }
 function libTopRow(n) {
-  const hint = n > 1 && !libHasFilter() && store.get(LS.order, []).length === 0;
+  /* 多选态不提示「长按拖动」（此时拖拽已关），只显示条数 */
+  const hint = !S.select && n > 1 && !libHasFilter() && store.get(LS.order, []).length === 0;
   return `<div class="libtoprow">
     <span class="ltr-t">${esc(hint ? t(libGrouped() ? 'lib.group.hint' : 'price.reorder.hint') : t('lib.count', n))}</span>
     ${libTypeSeg()}
@@ -664,13 +873,20 @@ function libTypeSeg() {
       }).join('')}
     </span>`;
 }
-/* 排序：收藏优先，其余按用户顺序（没拖过用 defaultOrder），都不在表里的按最近使用 */
+/* 排序：收藏优先，其余按用户顺序（没拖过用 defaultOrder），都不在表里的按最近使用。
+ * 2026-12-14（R162）：fork 的「我的版」用 originId 找原内置条目的顺序/推荐位，换新 id 后不丢位置。 */
 function libSort(list) {
   const order = libOrder();
+  const posOf = function (p) {
+    const k = ordKey(p);
+    const i = order.indexOf(k);
+    if (i >= 0) return i;
+    return order.indexOf(p.id);
+  };
   return list.sort(function (a, b) {
     const fa = a.fav ? 0 : 1, fb = b.fav ? 0 : 1;
     if (fa !== fb) return fa - fb;
-    const oa = order.indexOf(a.id), ob = order.indexOf(b.id);
+    const oa = posOf(a), ob = posOf(b);
     if (oa >= 0 && ob >= 0) return oa - ob;
     if (oa >= 0) return 1;
     if (ob >= 0) return -1;
@@ -683,8 +899,15 @@ function libFiltered() {
   if (recent) list = list.filter(function (p) { return p.lastUsedAt > 0; });
   else if (S.cat === '__builtin__') list = list.filter(function (p) { return p.builtin; });
   else if (S.cat === SEC_REC) {
+    /* 推荐组：fork 的我的版按 originId 继承内置原条目的推荐位（R162），旧/新 id 同留时只收一次 */
     const rec = libRecIds();
-    list = list.filter(function (p) { return rec.indexOf(p.id) >= 0; }).sort(function (a, b) { return rec.indexOf(a.id) - rec.indexOf(b.id); });
+    const recPosOf = function (p) {
+      for (let i = 0; i < rec.length; i++) {
+        if (rec[i] === p.id || (p.originId && rec[i] === p.originId)) return i;
+      }
+      return -1;
+    };
+    list = list.filter(function (p) { return recPosOf(p) >= 0; }).sort(function (a, b) { return recPosOf(a) - recPosOf(b); });
     return applyLibFilters(list);
   } else if (S.cat.indexOf(TOPIC_P) === 0) {
     const tp = S.cat.substring(TOPIC_P.length);
@@ -717,9 +940,15 @@ function libSections(list) {
   let head = 0;
   if (at[SEC_FAV] !== undefined) { const f = out.splice(at[SEC_FAV], 1)[0]; out.unshift(f); head = 1; }
   const rec = libRecIds();
-  const byId = {};
-  list.forEach(function (p) { byId[p.id] = p; });
-  const recItems = rec.map(function (id) { return byId[id]; }).filter(Boolean);
+  const byId = {}, byOrigin = {};
+  list.forEach(function (p) { byId[p.id] = p; if (p.originId) byOrigin[p.originId] = p; });
+  /* 推荐组：fork 的我的版顶替内置原条目的推荐位（originId 映射）；recIds 同含新旧 id 时只收一次（R162） */
+  const recItems = [], recSeen = {};
+  rec.forEach(function (id) {
+    let pick = byId[id];
+    if (!pick && byOrigin[id]) pick = byOrigin[id];
+    if (pick && !recSeen[pick.id]) { recSeen[pick.id] = 1; recItems.push(pick); }
+  });
   if (recItems.length) out.splice(head + Math.max(0, Math.min(libRecPos(), out.length - head)), 0, { key: SEC_REC, title: t('lib.group.rec'), items: recItems });
   return out;
 }
@@ -758,6 +987,9 @@ function chipOfSec(key) {
   return '';
 }
 function onChip(x) {
+  /* 刚进多选 400ms 内的穿透点击忽略（手机 R172）；多选态点胶囊 = 退出多选并切到该筛选 */
+  if (Date.now() - (S.selAt || 0) < 400) return;
+  if (S.select) exitSelect(false);
   S.expId = ''; S.secMode = false;
   const filterOnly = x === '__recent__' || x === '__builtin__';
   const canGroup = !String(S.q || '').trim() && !S.favOnly && S.libType === 'all';
@@ -809,6 +1041,8 @@ function paintChips(reveal) {
   }
 }
 function toggleSec(key, open) {
+  /* 刚进多选的穿透点击：别把组标题点开/收起（R172，手机同款 400ms） */
+  if (Date.now() - (S.selAt || 0) < 400) return;
   const cur = libOpenSecs();
   const want = open !== undefined ? open : cur.indexOf(key) < 0;
   if (want === (cur.indexOf(key) >= 0)) return;
@@ -827,13 +1061,21 @@ function paintPrompts() {
   const box = document.getElementById('list');
   if (!box) return;
   const list = libFiltered();
+  /* 多选态：清掉已不在当前列表里的勾选（换筛选/删条目后不残留），并实时刷新「共 N 条」 */
+  if (S.select) {
+    const ids = {};
+    list.forEach(function (p) { ids[p.id] = 1; });
+    const keep = S.selIds.filter(function (id) { return ids[id]; });
+    if (keep.length !== S.selIds.length) S.selIds = keep;
+    updateSelCount();
+  }
   if (!list.length) {
     const k = S.favOnly ? 'lib.fav.empty' : (S.q || S.cat || S.libType !== 'all' ? 'lib.empty.filtered' : 'lib.empty.none');
     box.innerHTML = `<div class="empty"><div class="e1">${esc(t(k))}</div><div class="e2">${esc(t(k + '.sub'))}</div></div>`;
     return;
   }
   const grouped = libGrouped();
-  if (grouped && S.secMode) {
+  if (grouped && S.secMode && !S.select) {
     const secs = libSections(list).filter(function (s) { return s.key !== SEC_FAV; });
     box.innerHTML = `<div class="libtoprow secmodetop"><span class="ltr-t">${esc(t('lib.group.sort'))}</span><button class="secdone" id="secDone">${esc(t('lib.group.done'))}</button></div>
       <div class="secrows">${secs.map(function (s) {
@@ -855,21 +1097,30 @@ function paintPrompts() {
   }
   box.innerHTML = html;
   box.querySelectorAll('.libtseg button').forEach(function (b) {
-    b.onclick = function () { S.libType = b.dataset.type; paintPrompts(); };
+    b.onclick = function () {
+      if (S.select && Date.now() - (S.selAt || 0) < 400) return;
+      S.libType = b.dataset.type; paintPrompts();
+    };
   });
-  box.querySelectorAll('[data-fav]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); favToggle(b.dataset.fav); }; });
+  box.querySelectorAll('[data-fav]').forEach(function (b) {
+    b.onclick = function (e) { e.stopPropagation(); if (S.select) return; favToggle(b.dataset.fav); };
+  });
   bindCardTap(box, list);
-  box.querySelectorAll('.pgroup[data-sec]').forEach(function (g) {
-    const sec = g.dataset.sec;
-    attachDrag(g, '.pcard', function (ids) { commitCards(sec, ids); });
-  });
-  /* 组标题：点 = 展开 / 收起；长按 = 整理分组（收藏组固定最前，不参与） */
+  /* 多选态关闭长按拖动：点卡片任意处 = 勾选/取消，避免拖动抢手势（对齐手机 selectMode） */
+  if (!S.select) {
+    box.querySelectorAll('.pgroup[data-sec]').forEach(function (g) {
+      const sec = g.dataset.sec;
+      attachDrag(g, '.pcard', function (ids) { commitCards(sec, ids); });
+    });
+  }
+  /* 组标题：点 = 展开 / 收起；长按 = 整理分组（收藏组固定最前，不参与；多选态 / 刚进多选 400ms 内不触发） */
   box.querySelectorAll('[data-head]').forEach(function (h) {
     let timer = null, longed = false;
     h.addEventListener('pointerdown', function () {
       longed = false;
+      if (S.select && Date.now() - (S.selAt || 0) < 400) return;
       timer = setTimeout(function () {
-        if (h.dataset.head === SEC_FAV) return;
+        if (h.dataset.head === SEC_FAV || S.select) return;
         longed = true; S.secMode = true; S.expId = ''; navVibrate(10);
         const sc = document.getElementById('libscroll'); if (sc) sc.scrollTop = 0;
         S.anchor = ''; paintPrompts();
@@ -880,19 +1131,85 @@ function paintPrompts() {
     h.onclick = function () { if (longed) return; toggleSec(h.dataset.head); };
   });
 }
-/* App onCardRelease：Skill（长工作流）→ 进详情；Prompt → 原地展开（填变量 / 复制 / 发送），再点收起。同一时间只展开一张（按「组|id」区分：推荐组里和题材组里是两张卡） */
+/* ── 卡片展开 / 变量记忆 / 「改」入口（2026-12-14 对齐手机 + MY） ── */
+/* 变量预填：MY.varValues（上次填写）→ MY.varDefaults（默认值），按正文变量顺序，空值不填 */
+function prefillVars(p) {
+  const out = {};
+  let defs = {}, last = {};
+  const vv = myFn('varValues'), dv = myFn('varDefaults');
+  if (vv) { try { last = vv(p) || {}; } catch (e) { last = {}; } }
+  else if (p.varValues && typeof p.varValues === 'object') last = p.varValues;
+  if (dv) { try { defs = dv(p) || {}; } catch (e) { defs = {}; } }
+  else if (p.varDefaults && typeof p.varDefaults === 'object') defs = p.varDefaults;
+  parseVars(p.content || '').forEach(function (v) {
+    const a = last ? last[v] : undefined;
+    const b = defs ? defs[v] : undefined;
+    if (a !== undefined && a !== null && String(a).length > 0) out[v] = String(a);
+    else if (b !== undefined && b !== null && String(b).length > 0) out[v] = String(b);
+  });
+  return out;
+}
+/* 只保留非空变量值（写回记忆：空白不算填写） */
+function nonEmptyVals(vals) {
+  const out = {};
+  Object.keys(vals || {}).forEach(function (k) {
+    const v = vals[k];
+    if (v !== undefined && v !== null && String(v).trim().length > 0) out[k] = String(v);
+  });
+  return out;
+}
+/* 使用文本 = 变量代入 + 按 pref 开关附「我的偏好」（MY.useText）；MY 未加载时退回纯变量代入 */
+function useTextOf(p, values) {
+  const f = myFn('useText');
+  if (f) { try { return f(p, values); } catch (e) { } }
+  return renderVars(p.content || '', values);
+}
+/* 复制 / 发送后记住本次填写的变量值：MY.saveVarValues(p, 非空 values)（内置写 izy.bvar，用户条目写 varValues） */
+function rememberVals(p, values) {
+  const f = myFn('saveVarValues');
+  if (!f) return;
+  try { f(p, nonEmptyVals(values)); } catch (e) { }
+}
+/* 卡片「改」：内置 → MY.forkBuiltin 生成/复用我的版（绝不改内置行）→ toast edit.forked → 进改造台；
+ * 自建 / 我的版 → 直接进改造台。 */
+function goEditRecord(p) {
+  if (!p) return;
+  const simple = function () { goHash('library/edit/' + encodeURIComponent(p.id)); };
+  if (!p.builtin) { simple(); return; }
+  const fb = myFn('forkBuiltin');
+  if (!fb) { simple(); return; }
+  const done = function (fork) {
+    if (fork && fork.id) {
+      toast(t('edit.forked'));
+      goHash('library/edit/' + encodeURIComponent(fork.id));
+    } else simple();
+  };
+  try {
+    const r = fb(p);
+    if (r && typeof r.then === 'function') r.then(done, simple);
+    else done(r);
+  } catch (e) { simple(); }
+}
+/* App onCardRelease：Skill（长工作流）→ 进详情；Prompt → 原地展开（填变量 / 复制 / 发送），再点收起。同一时间只展开一张（按「组|id」区分：推荐组里和题材组里是两张卡）。
+ * 多选态：点卡片任意处切换勾选（不改展开、不进详情）；刚进多选 400ms 内忽略穿透点击（R172）。 */
 function bindCardTap(box, list) {
   const byId = {};
   list.forEach(function (p) { byId[p.id] = p; });
   box.querySelectorAll('.pcard').forEach(function (el) {
     el.onclick = function (e) {
       if (Date.now() - DRAG.endedAt < 450) return;
-      if (e.target.closest('button,input,.pexp')) return;
       const p = byId[el.dataset.id];
       if (!p) return;
+      if (S.select) {
+        if (Date.now() - (S.selAt || 0) < 400) return;
+        toggleSel(p.id);
+        paintPrompts();
+        return;
+      }
+      if (e.target.closest('button,input,.pexp')) return;
       if (p.type === 'skill') { goHash('library/detail/' + encodeURIComponent(p.id)); return; }
       const k = el.dataset.sec + '|' + p.id;
-      if (S.expId !== k) S.expVals = {};
+      if (S.expId !== k) S.expVals = prefillVars(p);
       S.expId = S.expId === k ? '' : k;
       paintPrompts();
     };
@@ -900,7 +1217,15 @@ function bindCardTap(box, list) {
   box.querySelectorAll('.pexp input[data-var]').forEach(function (inp) {
     inp.oninput = function () { S.expVals[inp.dataset.var] = inp.value; };
   });
-  const filled = function (p) { return renderVars(p.content || '', S.expVals); };
+  /* 卡片「改」铅笔（data-edit）：内置先 fork 成我的版再进；自建/我的版直接进 */
+  box.querySelectorAll('[data-edit]').forEach(function (b) {
+    b.onclick = function (e) {
+      e.stopPropagation();
+      if (S.select) return;
+      const p = byId[b.dataset.edit];
+      if (p) goEditRecord(p);
+    };
+  });
   box.querySelectorAll('[data-act]').forEach(function (b) {
     b.onclick = function (e) {
       e.stopPropagation();
@@ -908,10 +1233,12 @@ function bindCardTap(box, list) {
       if (!p) return;
       const act = b.dataset.act;
       if (act === 'detail') { goHash('library/detail/' + encodeURIComponent(p.id)); return; }
-      const text = filled(p);
+      const values = nonEmptyVals(S.expVals);
+      const text = useTextOf(p, values);
+      rememberVals(p, S.expVals);
       markUsed(p);
       if (act === 'copy') { copyText(text); toast(t('detail.copiedName', p.title)); return; }
-      if (navigator.share) navigator.share({ title: p.title, text: text }).catch(function () {});
+      if (navigator.share) navigator.share({ title: p.title, text: text }).catch(function () { });
       else { copyText(text); toast(t('detail.shareFail')); }
     };
   });
@@ -926,17 +1253,32 @@ function previewOf(content) {
   }
   return out.length > 0 ? out.join(' ') : String(content || '');
 }
-/* Prompt 卡（App PromptCard 收紧版：28 类型方块 + 标题 15 + 一行预览 12 + 灰色信息行 10.5 + 收藏星；经典与玻璃同一尺寸） */
+/* Prompt 卡（App PromptCard 收紧版：28 类型方块 + 标题 15 + 一行预览 12 + 灰色信息行 10.5；经典与玻璃同一尺寸）
+ * 2026-12-14 与手机同步：
+ *   · 右侧普通态 = 上收藏星 + 下「改」19px 铅笔（命中区 36×36，data-edit）；多选态 = 独立 28px 勾选圆（隐藏星标/铅笔）；
+ *   · meta 行 = [我的版] · 题材(·模型) · 来源（内置 srcShort / 自建·我的版 originSrc 短标） · 使用统计 · N 个变量，不出现两个来源。 */
 function promptCard(p, sec) {
   const isSkill = p.type === 'skill';
   const fav = !!p.fav;
   const vars = parseVars(p.content || '');
-  const open = !isSkill && S.expId === (sec + '|' + p.id);
-  const parts = [realCatLabel(p) + (p.targetModel && p.targetModel !== '通用' ? ' · ' + p.targetModel : '')];
-  parts.push(p.builtin && srcShort(p) ? srcShort(p) : t('lib.used', p.useCount || 0) + ' · ' + daysAgoIn(p.lastUsedAt));
+  const sel = !!S.select;
+  const selOn = sel && S.selIds.indexOf(p.id) >= 0;
+  const open = !sel && !isSkill && S.expId === (sec + '|' + p.id);
+  const parts = [];
+  if (showMineBadge(p)) parts.push(t('lib.mine'));
+  parts.push(realCatLabel(p) + (p.targetModel && p.targetModel !== '通用' ? ' · ' + p.targetModel : ''));
+  const src = cardSource(p);
+  if (src) parts.push(src);
+  else parts.push(t('lib.used', p.useCount || 0) + ' · ' + daysAgoIn(p.lastUsedAt));
   if (vars.length) parts.push(t('lib.card.vars', vars.length));
   const lock = PAYWALL_ENABLED && isMemberItem(p) && proStatus() !== 2;
-  return `<div class="pcard ${open ? 'open' : ''}" data-id="${esc(p.id)}" data-sec="${esc(sec)}">
+  const right = sel
+    ? `<span class="psel ${selOn ? 'on' : ''}" aria-hidden="true">${selOn ? IC.checkCur() : ''}</span>`
+    : `<span class="pacts">
+        <button class="pstar ${fav ? 'on' : ''}" data-fav="${esc(p.id)}" aria-label="${esc(t('lib.fav'))}">${IC.star(fav)}</button>
+        <button class="pedit" data-edit="${esc(p.id)}" aria-label="${esc(t('edit.change'))}" title="${esc(t('edit.change'))}">${IC.editL()}</button>
+      </span>`;
+  return `<div class="pcard ${open ? 'open' : ''}${sel ? ' sel' : ''}${selOn ? ' onsel' : ''}" data-id="${esc(p.id)}" data-sec="${esc(sec)}">
     <div class="prow">
       <span class="pbadge ${isSkill ? 'skill' : ''}">${isSkill ? IC.zapW(14) : IC.promptW(14)}</span>
       <div class="ptxt">
@@ -944,7 +1286,7 @@ function promptCard(p, sec) {
         ${p.content ? `<div class="pabs ${open ? 'l3' : ''}">${esc(previewOf(p.content).slice(0, 240))}</div>` : ''}
         <div class="pmeta">${esc(parts.join(' · '))}</div>
       </div>
-      <button class="pstar ${fav ? 'on' : ''}" data-fav="${esc(p.id)}">${IC.star(fav)}</button>
+      ${right}
     </div>
     ${open ? `<div class="pexp">
       ${vars.map(function (v) { return `<label class="pvrow"><span>${esc(v)}</span><input data-var="${esc(v)}" value="${esc(S.expVals[v] || '')}" placeholder="${esc(t('detail.fill.hint', v))}"></label>`; }).join('')}
@@ -977,20 +1319,36 @@ function libOrder() {
   const mine = store.get(LS.order, []);
   return mine.length ? mine : (DATA.defaultOrder || []);
 }
-/* 可见条目的新顺序并回完整顺序：可见条目占的那些位置不变，按新顺序依次填回；不在表里的（新建的）放最前 */
+/* 可见条目的新顺序并回完整顺序：可见条目占的那些位置不变，按新顺序依次填回；不在表里的（新建的）放最前。
+ * 2026-12-14（R162）：顺序表统一存「来源键」（fork 的我的版用 originId 沿用内置原 id），换新 id 不丢位次。 */
 function mergeOrder(visible) {
+  const km = {};
+  allPrompts().forEach(function (p) { km[p.id] = ordKey(p); });
+  const visIds = visible.map(function (id) { return km[id] || id; });
   const base = libOrder();
-  const missing = visible.filter(function (id) { return base.indexOf(id) < 0; });
+  const missing = visIds.filter(function (id) { return base.indexOf(id) < 0; });
   const full = missing.concat(base);
-  const vis = {}; visible.forEach(function (id) { vis[id] = 1; });
+  const vis = {}; visIds.forEach(function (id) { vis[id] = 1; });
   let k = 0;
-  for (let i = 0; i < full.length; i++) if (vis[full[i]]) full[i] = visible[k++];
-  return full;
+  for (let i = 0; i < full.length; i++) if (vis[full[i]]) full[i] = visIds[k++];
+  const seen = {};
+  return full.filter(function (id) { if (seen[id]) return false; seen[id] = 1; return true; });
 }
 function commitCards(sec, ids) {
   if (sec === SEC_REC) {
+    /* 推荐组：fork 的我的版以新 id 入表、靠 originId 继承位次；recIds 同含新旧 id 时按来源键去重（只留先出现的） */
+    const all = {};
+    allPrompts().forEach(function (p) { all[p.id] = p; });
     const rest = libRecIds().filter(function (id) { return ids.indexOf(id) < 0; });
-    store.set(LS_LIB.rec, ids.concat(rest));
+    const seen = {};
+    const next = ids.concat(rest).filter(function (id) {
+      const p = all[id];
+      const k = p ? ordKey(p) : id;
+      if (seen[k]) return false;
+      seen[k] = 1;
+      return true;
+    });
+    store.set(LS_LIB.rec, next);
   } else if (sec === SEC_ALL) {
     store.set(LS.order, mergeOrder(ids));
   } else {
@@ -1052,6 +1410,9 @@ function delPrompt(id) {
   toast(t('trash.moved'));
   paintPrompts();
 }
+/* 分类行长按进分类管理：定时器/文档级 mouseup 只绑一次（原先每次 render 都往 document 叠一个 mouseup） */
+let CAT_LONG_TIMER = null;
+let CAT_LONG_DOC = false;
 function bindLibrary() {
   const q = document.getElementById('q');
   if (q) q.oninput = function () { S.q = q.value; paintPrompts(); };
@@ -1059,21 +1420,40 @@ function bindLibrary() {
   if (qc) qc.onclick = function () { S.q = ''; render(); };
   const fav = document.getElementById('favOnly');
   if (fav) fav.onclick = function () { S.favOnly = !S.favOnly; render(); };
-  const gp = document.getElementById('goPro'); if (gp) gp.onclick = function () { goHash('mine'); setTimeout(openPlans, 60); };
-  const gt = document.getElementById('goTrash'); if (gt) gt.onclick = function () { goHash('library/trash'); };
-  const gi = document.getElementById('goImport'); if (gi) gi.onclick = function () { goHash('library/import'); };
+  const gp = document.getElementById('goPro'); if (gp) gp.onclick = function () { navTo('mine'); setTimeout(openPlans, 60); };
+  const gt = document.getElementById('goTrash'); if (gt) gt.onclick = function () { navTo('library/trash'); };
+  const gi = document.getElementById('goImport'); if (gi) gi.onclick = function () { navTo('library/import'); };
+  /* 页头滑杆 Tune：工具菜单（分类管理 / 多选分享） */
+  const tb = document.getElementById('tuneBtn');
+  if (tb) tb.onclick = function (e) { e.stopPropagation(); openTools(); };
+  /* 多选专用页头：返回圆钮（退出多选）/ 分享（导出组包） */
+  const sb = document.getElementById('selBack');
+  if (sb) sb.onclick = function () { exitSelect(false); };
+  const ss = document.getElementById('selShare');
+  if (ss) ss.onclick = function () { shareSelected(); };
   const sc = document.getElementById('libscroll');
   if (sc) sc.addEventListener('scroll', syncAnchor, { passive: true });
   // App categoryRow 长按 → 分类管理页
   const cr = document.querySelector('.catrow');
   if (cr) {
-    let timer = null;
-    cr.addEventListener('touchstart', function () { timer = setTimeout(function () { goHash('library/cats'); }, 550); }, { passive: true });
-    cr.addEventListener('touchmove', function () { clearTimeout(timer); }, { passive: true });
-    cr.addEventListener('touchend', function () { clearTimeout(timer); });
-    cr.addEventListener('mousedown', function () { timer = setTimeout(function () { goHash('library/cats'); }, 550); });
-    document.addEventListener('mouseup', function () { clearTimeout(timer); });
+    const startLong = function () {
+      clearTimeout(CAT_LONG_TIMER);
+      CAT_LONG_TIMER = setTimeout(function () {
+        if (S.select || Date.now() - (S.selAt || 0) < 400) return;
+        goHash('library/cats');
+      }, 550);
+    };
+    cr.addEventListener('touchstart', startLong, { passive: true });
+    cr.addEventListener('touchmove', function () { clearTimeout(CAT_LONG_TIMER); }, { passive: true });
+    cr.addEventListener('touchend', function () { clearTimeout(CAT_LONG_TIMER); });
+    cr.addEventListener('mousedown', startLong);
   }
+  if (!CAT_LONG_DOC) {
+    CAT_LONG_DOC = true;
+    document.addEventListener('mouseup', function () { clearTimeout(CAT_LONG_TIMER); });
+  }
+  syncSelClass();
+  updateSelCount();
   paintPrompts();
 }
 
@@ -1891,6 +2271,11 @@ function viewMine() {
   const genderTxt = (gv === 'male' || gv === 'female' || gv === 'secret') ? t('profile.gender.' + gv) : '';
   const extra = [genderTxt, p.age ? p.age + t('profile.age.unit') : '', p.region].filter(Boolean).join(' · ');
   const coverN = (p.coverCustom && p.coverImg) ? null : store.get(LS.cover, 1);
+  /* 2026-12-14 对齐手机 MinePage：三格 = 条 Prompt / 条 Skill / 个账户；偏好卡加「我的偏好」行；数据卡加「导入组包」 */
+  const all = allPrompts();
+  const nPrompt = all.filter(function (x) { return (x.type || 'prompt') !== 'skill'; }).length;
+  const nSkill = all.filter(function (x) { return x.type === 'skill'; }).length;
+  const prefsOn = myHasPrefs();
   return `<div class="minewrap">
     <div class="mcover" onclick="openCover()">
       <img src="${(p.coverCustom && p.coverImg) ? esc(p.coverImg) : presetCoverUrl(coverN || 1)}" alt="">
@@ -1907,9 +2292,9 @@ function viewMine() {
     </div>
     <div class="page minepage">
       <div class="mstats">
-        <button class="mstat" onclick="goHash('library')"><b>${allPrompts().length}</b><i>${esc(t('mine.stat.prompts'))}</i></button>
+        <button class="mstat" onclick="goHash('library')"><b>${nPrompt}</b><i>${esc(t('mine.stat.prompts'))}</i></button>
+        <button class="mstat" onclick="goHash('library')"><b>${nSkill}</b><i>${esc(t('mine.stat.skill'))}</i></button>
         <button class="mstat" onclick="goHash('quota')"><b>${store.get(LS.keys, []).length}</b><i>${esc(t('mine.stat.keys'))}</i></button>
-        <button class="mstat" onclick="goHash('quota')"><b>--</b><i>${esc(t('mine.stat.saved'))}</i></button>
       </div>
       ${PAYWALL_ENABLED ? `<div class="card procard" onclick="openPlans()">
         <div class="pcol">
@@ -1939,12 +2324,17 @@ function viewMine() {
             return `<button class="apchip ${store.get(LS.theme, 'light') === x[0] ? 'on' : ''}" data-theme="${x[0]}">${esc(x[1])}</button>`;
           }).join('')}</div>
         </div>
+        <div class="rdiv"></div>
+        <div class="setrow" id="prefsRow" onclick="goHash('mine/prefs')"><span>${esc(t('pref.title'))}</span>
+          <span class="val">${esc(prefsOn ? t('pref.state.on') : t('pref.state.off'))}</span>${IC.chevR2()}</div>
       </div>
       <div class="grouptitle">${esc(t('mine.data'))}</div>
       <div class="card setcard">
         <div class="drow" id="doExport"><span class="dcol"><b>${esc(t('mine.export'))}</b><i>${esc(t('mine.export.sub'))}</i></span>${IC.chevR2()}</div>
         <div class="rdiv"></div>
         <div class="drow" id="doImport"><span class="dcol"><b>${esc(t('mine.import'))}</b><i>${esc(t('mine.import.hint'))}</i></span>${IC.chevR2()}</div>
+        <div class="rdiv"></div>
+        <div class="drow" id="doPack"><span class="dcol"><b>${esc(t('pack.import'))}</b><i>${esc(t('pack.import.hint'))}</i></span>${IC.chevR2()}</div>
         <div class="rdiv"></div>
         <div class="drow" onclick="goHash('library/trash')"><span class="dcol"><b>${esc(t('mine.trash'))}</b><i>${esc(t('mine.trash.hint'))}</i></span>${IC.chevR2()}</div>
       </div>
@@ -1975,6 +2365,12 @@ function bindMine() {
   if (ex) ex.onclick = exportJSON;
   const im = document.getElementById('doImport');
   if (im) im.onclick = importShare;
+  /* 导入组包：由 web-aux 提供 window.pickPackFile（选 .json 组包 → MY.packImport）；未加载时不报错 */
+  const pk = document.getElementById('doPack');
+  if (pk) pk.onclick = function () {
+    if (typeof window.pickPackFile === 'function') window.pickPackFile();
+    else toast(t('pack.import.hint'));
+  };
 }
 /* 封面弹层（App coverSheet：6 预设两行 + 相册 + 恢复默认） */
 function openCover() {
@@ -2143,6 +2539,7 @@ function closeMask() {
     const m = document.getElementById(id);
     if (m) m.remove();
   });
+  closeTools();
 }
 function exportJSON() {
   const data = {
@@ -2184,6 +2581,12 @@ async function boot() {
 }
 window.AppBoot = boot;
 window.addEventListener('hashchange', function () { render(); });
+/* 2026-12-14 多选态返回：浏览器返回 / 侧滑返回只退出多选，不离开库页（对齐手机 Index.onBackPress 先退多选）。
+ * 进多选时 push 了一条同 URL 的 {izySel:1} 历史项，所以这里 popstate 时 hash 没变、无需重新 render 整页。 */
+window.addEventListener('popstate', function () {
+  if (S.select) { exitSelect(true); return; }
+  if (history.state && history.state.izySel) { return; }
+});
 
 /* 二级页 / 比价补充文案（i18n.json 未覆盖的键，9 语言） */
 const WEBX = {

@@ -1,0 +1,99 @@
+/* izyAether Web · web-aux（偏好页 / 链接导入 / 组包导入）
+ * 只写本文件；沿用 app.css / glass.css 的变量与既有类：
+ *   .subpage .iwrap .imp-* .einput .mask .sheet .btn .topbar-act .sh-h
+ * 浅色 / 深色（html.dark）/ 沉浸玻璃（html.glass）三套都要可读。
+ */
+
+/* ══════════════════════════════════════════════════════════════
+ * ① 偏好页（#mine/prefs）
+ * ══════════════════════════════════════════════════════════════ */
+.prefs .prefs-wrap{padding-bottom:40px}
+.prefs .pref-lead{margin-top:12px}
+.prefs .pref-fields{margin-top:14px; width:100%}
+.prefs .pref-field{
+  display:flex; flex-direction:column; align-items:stretch; width:100%;
+  margin-top:12px; cursor:text;
+}
+.prefs .pref-field:first-child{margin-top:0}
+.prefs .pref-l{
+  font-size:12.5px; font-weight:500; line-height:1.4;
+  color:var(--text_sub); margin:0 2px 6px;
+}
+.prefs .pref-field .einput{width:100%}
+.prefs .pref-field .einput::placeholder{color:var(--text_ter); opacity:1}
+
+html.glass .prefs .pref-fields{margin-top:18px}
+html.glass .prefs .pref-field{margin-top:16px}
+html.glass .prefs .pref-l{
+  font-size:calc(14.5px / var(--tz,1)); font-weight:500;
+  color:rgba(255,255,255,.66); margin:0 4px 8px;
+}
+
+/* ══════════════════════════════════════════════════════════════
+ * ② 链接导入（导入页：入口卡 + 来源行 + 读取弹层）
+ * ══════════════════════════════════════════════════════════════ */
+
+/* 全宽入口卡：复用 .imp-src 的卡片/图标/文字样式，只把方向固定成横排、占满整行 */
+.imp-link{display:flex; align-items:center; width:100%; margin-top:10px; text-align:left}
+.imp-link .imp-src-txt{margin-left:10px}
+/* 说明行不截断（英文/德文较长时换行，别被 2 行 clamp 吃掉） */
+.imp-link .imp-src-txt i{display:block; overflow:visible; -webkit-line-clamp:unset; white-space:normal}
+.imp-link-chev{display:flex; align-items:center; flex:0 0 auto; margin-left:8px}
+
+/* 原文框下方的来源行（空时由 :empty 隐藏） */
+.imp-link-from{
+  width:100%; margin-top:8px; font-size:12px; line-height:1.55;
+  color:var(--text_sub); word-break:break-word;
+}
+.imp-link-from:empty{display:none}
+
+/* 沉浸玻璃（玻璃下 .imp-src 默认是竖排卡，这里改回横排 + 玻璃字号） */
+html.glass .imp-link{
+  flex-direction:row; align-items:center; gap:12px;
+  width:100%; padding:16px; margin-top:12px;
+}
+html.glass .imp-link .imp-src-txt{margin-left:0}
+html.glass .imp-link .imp-src-txt i{display:block; overflow:visible; -webkit-line-clamp:unset; white-space:normal}
+html.glass .imp-link-chev{margin-left:0}
+html.glass .imp-link-from{
+  margin-top:10px; font-size:calc(13.5px / var(--tz,1)); line-height:1.55;
+  color:rgba(255,255,255,.62);
+}
+
+/* 读取弹层：标题 + 说明 + 链接输入 + 错误 + 取消/读取 */
+.sheet.aux-link-sheet{padding:18px 18px 22px}
+.aux-link-h{margin-bottom:6px}
+.aux-link-sub{font-size:12.5px; line-height:1.65; color:var(--text_ter); margin:0 0 12px}
+.aux-link-in{
+  width:100%; padding:11px 13px; font-size:14.5px; line-height:1.5;
+  border-radius:12px; border:1px solid transparent; background:var(--fill_bg);
+  color:var(--text_main); outline:none; font-family:inherit;
+}
+.aux-link-in:focus{border-color:var(--primary)}
+.aux-link-in::placeholder{color:var(--text_ter); opacity:1}
+.aux-link-in:disabled{opacity:.6}
+.aux-link-err{margin-top:8px; font-size:12.5px; line-height:1.55; color:var(--warn); word-break:break-word}
+.aux-link-err:empty{display:none}
+.aux-link-btns{display:flex; gap:10px; width:100%; margin-top:16px}
+.aux-link-btns .btn{
+  flex:1; height:42px; border-radius:12px; border:0; cursor:pointer;
+  background:var(--fill_bg); color:var(--text_main);
+  font-family:inherit; font-size:14px; font-weight:500;
+}
+.aux-link-btns .btn.primary{background:var(--primary); color:var(--on_primary)}
+.aux-link-btns .btn[disabled]{opacity:.55; cursor:default}
+
+html.glass .sheet.aux-link-sheet{padding:18px 18px 24px}
+html.glass .aux-link-h{margin-bottom:6px}
+html.glass .aux-link-sub{
+  font-size:calc(14px / var(--tz,1)); line-height:1.6;
+  color:rgba(255,255,255,.62); margin:0 0 14px;
+}
+html.glass .aux-link-in{padding:13px 14px; font-size:calc(16px / var(--tz,1))}
+html.glass .aux-link-err{font-size:calc(13.5px / var(--tz,1)); color:#FF8A7A}
+html.glass .aux-link-btns{gap:12px; margin-top:18px}
+html.glass .aux-link-btns .btn{
+  height:50px; border-radius:25px; background:var(--card); color:#fff;
+  font-size:calc(16px / var(--tz,1)); font-weight:700;
+}
+html.glass .aux-link-btns .btn.primary{background:#fff; color:#0B1220}

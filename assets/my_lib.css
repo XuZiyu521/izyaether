@@ -1,0 +1,78 @@
+/* ══════════════════════════════════════════════════════════════════════
+   izyAether Web · 我的版 / 多选 / 滑杆工具菜单（2026-12-14 同步手机）
+   覆盖范围：app.js 本轮新增的库页卡片「改」铅笔、勾选圆、多选专用页头、
+   滑杆 Tune 工具菜单、Mine 偏好行。颜色走 app.css / glass.css 的 CSS 变量，
+   深色与沉浸玻璃自动跟随；经典浅色保持原样。
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── 卡片右侧动作列：上收藏星 + 下「改」19px 铅笔（命中区 36×36；不挤高卡片：26+36=62 ≤ 文字列 ~66） ── */
+.plist .pacts{display:flex; flex-direction:column; align-items:center; width:36px; flex:0 0 36px; gap:0}
+.plist .pacts .pstar{width:36px; height:26px; padding:0; align-items:center; justify-content:center; flex:0 0 auto}
+.plist .pacts .pstar svg{display:block}
+.plist .pedit{width:36px; height:36px; flex:0 0 36px; padding:0; border:0; border-radius:10px; background:transparent;
+  display:flex; align-items:center; justify-content:center; color:var(--text_sub); cursor:pointer; font-family:inherit}
+.plist .pedit svg{width:19px; height:19px; display:block}
+.plist .pedit:hover{background:var(--fill_bg)}
+.plist .pedit:active{opacity:.62}
+html.glass .plist .pedit{color:rgba(255,255,255,.62)}
+html.glass .plist .pedit:hover{background:rgba(255,255,255,.10)}
+
+/* ── 多选：卡片描边常宽（未选透明 / 选中主色 2px；勾选只换颜色不抖） ── */
+.libwrap.selmode .plist .pcard{border:2px solid transparent; cursor:pointer}
+.libwrap.selmode .plist .pcard.onsel{border-color:var(--primary)}
+/* 右侧整列换成独立勾选圆（28px；未选=透明底+1.5px 半透明描边，选中=主色实心+反色勾）；圆不抢触摸，点卡片任意处都勾选 */
+.plist .psel{width:28px; height:28px; flex:0 0 28px; border-radius:14px; display:flex; align-items:center; justify-content:center;
+  border:1.5px solid rgba(24,36,49,.30); background:transparent; color:var(--on_primary);
+  box-sizing:border-box; pointer-events:none; margin-left:2px}
+.plist .psel.on{background:var(--primary); border-color:var(--primary); color:var(--on_primary)}
+.plist .psel svg{display:block; width:15px; height:15px}
+html.dark .plist .psel{border-color:rgba(255,255,255,.30); background:rgba(255,255,255,.06)}
+html.dark .plist .psel.on{background:var(--primary); border-color:var(--primary); color:var(--on_primary)}
+html.glass .plist .psel{border-color:rgba(255,255,255,.42); background:rgba(255,255,255,.10)}
+html.glass .plist .psel.on{background:var(--primary); border-color:var(--primary); color:var(--on_primary)}
+
+/* ── 多选专用页头（覆盖在封面上，与 .libtop 同位置；.libwrap.selmode 时替换普通页头并隐藏搜索框） ── */
+/* 默认两套页头都在 DOM：普通页头显示、多选页头 display:none；selmode 时互换 */
+.libcover .selhead{position:absolute; left:20px; right:16px; top:18px; display:none; align-items:center; gap:10px}
+.libwrap.selmode .libcover .libtop{display:none}
+.libwrap.selmode .libcover .selhead{display:flex}
+/* 搜索框用 visibility 隐藏：保留占位高度，进出多选时分类行与列表不跳动 */
+.libwrap.selmode .search.lib-search{visibility:hidden; opacity:0; pointer-events:none}
+.selback{width:44px; height:44px; flex:0 0 44px; border-radius:22px; padding:0; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.32);
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px)}
+.selback svg{width:20px; height:20px; display:block}
+.selback:active{opacity:.75}
+.selttl{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; margin-left:2px}
+.selttl b{font-size:22px; font-weight:800; line-height:1.2; letter-spacing:-.2px; color:#fff;
+  max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.selttl i{font-style:normal; font-size:12.5px; line-height:1.3; color:rgba(255,255,255,.84); margin-top:2px;
+  max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.selshare{flex:0 0 auto; border:0; border-radius:16px; padding:8px 16px; font-family:inherit;
+  font-size:14.5px; font-weight:500; background:var(--primary); color:var(--on_primary); cursor:pointer}
+.selshare:active{opacity:.82}
+html.glass .libcover .selhead{left:18px; right:18px; top:18px}
+html.glass .selttl b{font-size:calc(24px / var(--tz,1))}
+html.glass .selttl i{font-size:calc(13px / var(--tz,1))}
+html.glass .selshare{font-size:calc(15px / var(--tz,1)); font-weight:600}
+
+/* ── 页头滑杆 Tune 工具菜单（透明遮罩点击即收；菜单贴 Tune 按钮下方右对齐，手机同款 168 宽两项） ── */
+.mask.toolsmask{background:transparent; align-items:flex-start; justify-content:flex-start; z-index:70}
+.tmenu{position:fixed; z-index:71; width:168px; padding:6px; border-radius:16px;
+  background:var(--card); border:1px solid var(--line); box-shadow:0 12px 34px rgba(12,20,30,.22);
+  display:flex; flex-direction:column; overflow:hidden}
+.tmitem{width:100%; border:0; background:transparent; text-align:left; font-family:inherit;
+  font-size:15px; color:var(--text_main); padding:11px 12px; border-radius:10px; cursor:pointer}
+.tmitem:hover{background:var(--fill_bg)}
+.tmitem:active{opacity:.7}
+.tmdiv{height:1px; background:var(--line); margin:2px 8px; opacity:.8}
+html.dark .tmenu{background:#1E1E1E; border-color:#2E2E33; box-shadow:0 14px 36px rgba(0,0,0,.5)}
+html.glass .tmenu{background:rgba(22,30,44,.92); -webkit-backdrop-filter:blur(30px); backdrop-filter:blur(30px);
+  border:0; box-shadow:0 16px 38px rgba(0,0,0,.42)}
+html.glass .tmitem{font-size:calc(16px / var(--tz,1)); font-weight:600; color:#fff}
+html.glass .tmitem:hover{background:rgba(255,255,255,.10)}
+
+/* ── 多选态：列表顶部那行隐藏「共 N 条」（避免与页头「共 N 条(已选)」两个数字打架），只留右侧类型分段 ── */
+.libwrap.selmode .libtoprow{justify-content:flex-end}
+.libwrap.selmode .libtoprow .ltr-t{display:none}

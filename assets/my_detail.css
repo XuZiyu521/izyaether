@@ -1,0 +1,156 @@
+/* ══════════════════════════════════════════════════════════════════════
+   izyAether Web · 详情页 v2（同步手机版 PromptDetailPage；契约 websync §5）
+   只服务 my_detail.js 的新 DOM；现有 .detail/.dsrc/.dbody-card/.dfoot/.mask/.sheet/
+   .fill-*/.tsw/.md-* 沿用 app.css 与 glass.css，不重写。
+   深浅色一律走 app.css 的 CSS 变量（--card/--text_*/--blue_bg/--amber_bg/…）；
+   玻璃态由 html.glass 覆盖（blur + 半透明白 + 白字），与其它页同一套语言。
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── 来源卡：查看来源 + 检查更新（并排） ── */
+.dsrc-btns{display:flex; align-items:center; gap:8px; flex:0 0 auto}
+.upd-check{border:0; background:var(--card); color:var(--primary); font-family:inherit; font-size:12px; font-weight:600;
+  border-radius:14px; padding:7px 10px; cursor:pointer; white-space:nowrap; flex:0 0 auto}
+.upd-check:disabled{opacity:.55; cursor:default}
+html.glass .upd-check{background:var(--ctl); color:#fff; font-size:calc(13px / var(--tz,1)); border-radius:16px; padding:8px 11px}
+html.dark .upd-check{background:#26262B}
+
+/* ── 我的版 / 原版 控制区（分段 + 已改 N 处 + 改动对照/还原原版） ── */
+.dctl{margin-top:12px; padding:8px 12px 10px; border-radius:12px; background:var(--card); width:100%}
+.dctl-row{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap}
+.dctl-row2{margin-top:9px; justify-content:flex-start; gap:8px}
+.dseg{display:inline-flex; padding:3px; border-radius:19px; background:var(--fill_bg); max-width:100%}
+.dseg-b{border:0; background:transparent; color:var(--text_sub); font-family:inherit; font-size:13px; font-weight:500;
+  border-radius:16px; padding:6px 12px; cursor:pointer; white-space:nowrap}
+.dseg-b.on{background:var(--primary); color:var(--on_primary)}
+.dchip{border:0; background:var(--amber_bg); color:var(--amber); font-family:inherit; font-size:12.5px; font-weight:500;
+  border-radius:15px; padding:7px 12px; cursor:pointer; white-space:nowrap}
+.dchip.on-diff{background:var(--primary); color:var(--on_primary)}
+.dchip.off{background:var(--fill_bg); color:var(--text_ter)}
+.dpill{border:0; background:var(--blue_bg); color:var(--primary); font-family:inherit; font-size:12.5px; font-weight:500;
+  border-radius:14px; padding:6px 12px; cursor:pointer; white-space:nowrap}
+.dpill.on-diff{background:var(--primary); color:var(--on_primary)}
+.dpill-warn{background:var(--fill_bg); color:var(--warn)}
+html.glass .dctl{padding:10px 14px 12px; border-radius:20px;
+  -webkit-backdrop-filter:var(--glass_blur); backdrop-filter:var(--glass_blur)}
+html.glass .dseg-b{font-size:calc(14px / var(--tz,1))}
+html.glass .dchip,html.glass .dpill{font-size:calc(13px / var(--tz,1)); padding:7px 12px}
+
+/* ── 正文三态：我的版 / 原版（只读）/ 改动对照 ── */
+.dv-view{width:100%}
+.dv-view > * + *{margin-top:6px}
+html.glass .dv-view > * + *{margin-top:10px}
+html.glass #dvMine > .md-h:first-child{margin-top:0 !important}
+
+/* 原版只读视图 */
+.dorig-hint{display:inline-block; font-size:11.5px; color:var(--text_ter); background:var(--fill_bg);
+  border-radius:12px; padding:4px 10px}
+.dorig-ttl{margin-top:8px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;
+  font-size:12.5px; color:var(--text_ter)}
+.dorig-ttl b{font-size:14px; font-weight:600; color:var(--text_main); word-break:break-word}
+.dorig-md{width:100%; margin-top:12px}
+.dorig-md > * + *{margin-top:6px}
+html.glass .dorig-md > * + *{margin-top:10px}
+html.glass .dorig-md > .md-h:first-child{margin-top:0 !important}
+html.glass .dorig-hint{font-size:calc(13px / var(--tz,1)); color:rgba(255,255,255,.6); background:var(--ctl); border-radius:14px; padding:5px 11px}
+
+/* 改动对照（红=原版 / 蓝=我的版 或 上游） */
+.ddif-h{font-size:12.5px; color:var(--text_ter); margin-bottom:8px}
+.ddif-none{font-size:13px; color:var(--text_sub); padding:2px 0 4px}
+.ddif-ttl{margin-bottom:8px}
+.ddif-ttl-l{display:block; font-size:12px; color:var(--text_ter); margin-bottom:6px}
+.ddif-blk{width:100%; padding:10px 12px; border-radius:10px; margin-top:6px}
+.ddif-orig{background:rgba(217,48,37,.08)}
+.ddif-new{background:var(--blue_bg)}
+html.dark .ddif-orig{background:rgba(248,113,113,.14)}
+html.glass .ddif-orig{background:rgba(255,138,122,.16)}
+html.glass .ddif-new{background:rgba(255,255,255,.12)}
+html.glass .ddif-blk{border-radius:12px; padding:10px 12px}
+.ddif-lb{display:block; font-size:11px; font-weight:600; color:var(--warn); margin-bottom:4px}
+.ddif-new .ddif-lb{color:var(--primary)}
+.ddif-tx{font-size:13.5px; line-height:1.65; color:var(--text_main); white-space:pre-wrap; word-break:break-word}
+html.glass .ddif-tx{font-size:calc(15px / var(--tz,1)); line-height:1.7}
+html.glass .ddif-h,html.glass .ddif-ttl-l{font-size:calc(13px / var(--tz,1))}
+html.glass .ddif-none{font-size:calc(14px / var(--tz,1))}
+html.glass .ddif-lb{font-size:calc(11.5px / var(--tz,1))}
+html.glass .ddif-tx b{color:#fff}
+
+/* ── 我的偏好行（套用我的偏好 + 摘要 + Toggle / 未设置 → 去设置） ── */
+.dpref{display:flex; align-items:center; gap:10px; width:100%; margin-top:8px; padding:12px 14px;
+  border-radius:12px; background:var(--card)}
+.dpref-col{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start}
+.dpref-t{font-size:13.5px; font-weight:600; color:var(--text_main); display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.dpref-tag{font-style:normal; font-size:11px; font-weight:600; color:var(--primary); background:var(--blue_bg);
+  border-radius:6px; padding:2px 6px}
+.dpref-sum{font-size:11.5px; color:var(--text_ter); margin-top:3px; line-height:1.5; word-break:break-word}
+.dpref-go{border:0; background:var(--blue_bg); color:var(--primary); font-family:inherit; font-size:12.5px; font-weight:600;
+  border-radius:12px; padding:7px 12px; cursor:pointer; white-space:nowrap; flex:0 0 auto}
+html.glass .dpref{padding:14px 16px; border-radius:20px;
+  -webkit-backdrop-filter:var(--glass_blur); backdrop-filter:var(--glass_blur)}
+html.glass .dpref-t{font-size:calc(15px / var(--tz,1))}
+html.glass .dpref-sum{font-size:calc(13px / var(--tz,1))}
+html.glass .dpref-go{background:var(--ctl); color:#fff; font-size:calc(14px / var(--tz,1)); border-radius:14px}
+html.glass .dpref-tag{background:var(--ctl); color:#fff; font-size:calc(12px / var(--tz,1))}
+
+/* ── 底部：左侧次按钮（改成我的 / 改一版）+ 右侧「使用」 ── */
+.dfoot-row{display:flex; align-items:center; gap:8px; width:100%}
+.dfoot-row .duse{flex:1; min-width:0; width:auto}
+.dsub{flex:0 0 38%; height:46px; border-radius:23px; border:1px solid var(--line); background:var(--card);
+  color:var(--primary); font-family:inherit; font-size:14.5px; font-weight:700; cursor:pointer;
+  padding:0 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+html.dark .dsub{background:#1E1E1E; border-color:var(--line)}
+html.glass .dsub{height:52px; border-radius:26px; background:rgba(22,30,44,.78);
+  -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px); border:1px solid rgba(255,255,255,.22);
+  color:#fff; font-size:calc(15px / var(--tz,1)); font-weight:700}
+html.glass .dfoot-row .duse{height:52px}
+
+/* ── 填变量弹层：变量区限高 + 本次附加偏好 + 最终文本预览 ──
+   变量区：744vp 视口 ≈ 164px（2 个变量不滚、3 个起滚）；预览框 ≈ 119px（844 ≈ 135px，接近手机 140）。
+   弹层自身 overflow-y 兜底：极矮视口（<600）里内容超出 70% 时整层可滚，绝不裁掉按钮。 */
+.sheet.fill{overflow-y:auto; overscroll-behavior:contain}
+.sheet.fill .fill-scroll{max-height:min(170px,22vh)}
+.fill-pref{display:flex; align-items:center; gap:8px; width:100%; margin-top:12px}
+.fill-pref-col{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start}
+.fill-pref-t{font-size:13.5px; color:var(--text_main)}
+.fill-pref-s{font-size:11px; color:var(--primary); margin-top:2px}
+html.glass .fill-pref-t{font-size:calc(15px / var(--tz,1))}
+html.glass .fill-pref-s{font-size:calc(12.5px / var(--tz,1))}
+.dprev{width:100%; margin-top:12px}
+.dprev-l{display:block; width:100%; font-size:12px; font-weight:600; color:var(--text_ter)}
+html.glass .dprev-l{font-size:calc(13px / var(--tz,1))}
+.dprev-box{width:100%; margin-top:6px; padding:10px 12px; border-radius:10px; background:var(--fill_bg);
+  max-height:min(140px,16vh); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain}
+html.glass .dprev-box{background:rgba(255,255,255,.08); border-radius:12px}
+.dprev-tx{margin:0; font-size:13px; line-height:1.6; color:var(--text_main); white-space:pre-wrap; word-break:break-word}
+html.glass .dprev-tx{font-size:calc(14px / var(--tz,1)); line-height:1.65}
+@media(min-width:861px){
+  .sheet.fill{max-width:420px}
+  .sheet.fill .fill-scroll{max-height:min(240px,20vh)}
+  .dprev-box{max-height:min(190px,18vh)}
+}
+
+/* ── 上游更新弹层（与填变量弹层同一套遮罩/面板/按钮） ── */
+.mask.upmask{background:rgba(0,0,0,.4); align-items:center}
+.sheet.upd{width:86%; max-width:380px; padding:20px; border-radius:16px; max-height:70%; display:flex; flex-direction:column;
+  overflow-y:auto; overscroll-behavior:contain}
+.upd-t{font-size:17px; font-weight:700; color:var(--text_main); width:100%}
+.upd-sum{font-size:12.5px; color:var(--text_sub); margin-top:4px; width:100%}
+.upd-note{font-size:12.5px; font-weight:600; margin-top:3px; width:100%; line-height:1.5}
+.upd-note.auto{color:var(--primary)}
+.upd-note.keep{color:var(--amber)}
+.upd-scroll{flex:0 1 auto; min-height:0; overflow-y:auto; width:100%; margin-top:12px;
+  max-height:min(300px,34vh); -webkit-overflow-scrolling:touch; overscroll-behavior:contain}
+.upd-scroll .ddif-h{margin-bottom:8px}
+html.glass .upd-t{font-size:calc(18px / var(--tz,1))}
+html.glass .upd-sum,html.glass .upd-note{font-size:calc(13.5px / var(--tz,1))}
+html.glass .upd-note.auto{color:#fff}
+@media(min-width:861px){
+  .sheet.upd{max-width:420px}
+  .upd-scroll{max-height:min(360px,40vh)}
+  .dsrc-btns{gap:10px}
+}
+
+/* 小屏：来源卡两个按钮并排时，来源名至少留出可读宽度（必要时折行） */
+@media(max-width:359px){
+  .dsrc{flex-wrap:wrap}
+  .dsrc-btns{width:100%; justify-content:flex-start}
+}

@@ -1,0 +1,432 @@
+/* izyAether Web · web-edit（网页改造台样式）
+ * 对应 websync 契约 §4；只写 assets/my_edit.css + my_edit.js。
+ * 三个主题都要可读：经典浅色（:root）· 经典深色（html.dark）· 沉浸玻璃（html.glass，恒深色）。
+ * 复用了既有 .subtop / .einput / .erow / .etype-group / .etchip / .esel / .esug / .epaste / .tsw /
+ * .mask / .sheet / .dlg / .md-* 等样式；这里只补改造台新组件（.ed-*）与少量布局覆盖。
+ * 加载顺序：app.css → glass.css → … → my_edit.css（本文件在最后，可覆盖前两者同权重规则）。
+ */
+
+/* ══════════ 页头（顶栏 + 预览/历史工具行 + 状态行）：sticky，滚动时一直可见 ══════════ */
+.ed-page{padding-bottom:24px}
+.ed-top{position:sticky; top:0; z-index:20; width:100%; background:var(--app_bg); padding-bottom:2px}
+.ed-title{flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ed-toprow .topbar-act.primary{
+  background:var(--primary); color:var(--on_primary); border-radius:18px;
+  padding:8px 15px; font-size:14px; font-weight:600; margin-left:6px; line-height:1.25;
+}
+.ed-tools{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 12px 2px; width:100%}
+.ed-tool{
+  border:1px solid var(--line); background:var(--card); color:var(--primary);
+  font-family:inherit; font-size:13px; font-weight:500; line-height:1.25;
+  padding:7px 13px; border-radius:16px; cursor:pointer; white-space:nowrap;
+}
+.ed-tool:hover{border-color:var(--primary)}
+
+/* ══════════ 状态行：原版/我的版分段 + 已改 N 处 + 改动对照/还原原版 pill ══════════ */
+#edStatus{width:100%}
+.ed-status{padding:8px 12px 2px; width:100%}
+.ed-status-row{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; width:100%}
+.ed-seg{display:inline-flex; align-items:center; background:var(--fill_bg); border-radius:19px; padding:3px; flex:0 0 auto}
+.ed-seg-b{
+  border:0; background:transparent; font-family:inherit; font-size:13px; font-weight:500;
+  color:var(--text_sub); padding:6px 12px; border-radius:16px; cursor:pointer; line-height:1.25;
+}
+.ed-seg-b.on{background:var(--primary); color:var(--on_primary); font-weight:600}
+.ed-chip{
+  border:0; font-family:inherit; font-size:13px; font-weight:500; line-height:1.25;
+  color:var(--text_ter); background:var(--fill_bg); border-radius:15px; padding:7px 12px; cursor:pointer;
+}
+.ed-chip.has{color:var(--amber); background:var(--amber_bg); font-weight:600}
+.ed-chip.on{color:var(--on_primary); background:var(--primary); font-weight:600}
+.ed-pills{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; width:100%}
+.ed-pill{
+  border:0; font-family:inherit; font-size:12.5px; font-weight:500; line-height:1.25;
+  border-radius:14px; padding:6px 12px; cursor:pointer;
+}
+.ed-pill.diff{color:var(--primary); background:var(--blue_bg)}
+.ed-pill.diff.on{color:var(--on_primary); background:var(--primary); font-weight:600}
+.ed-pill.restore{color:var(--warn); background:var(--fill_bg)}
+
+/* ══════════ 表单主体（沿用 .ewrap / .einput；这里只补新块与间距） ══════════ */
+.ed-body{padding:8px 12px 28px}
+.ed-body > #pTitle{margin-top:0}
+.ed-body > #pModel, .ed-body > #pBody, .ed-body > #pTags, .ed-body > #pNote{margin-top:8px}
+.ed-body > #pBody{min-height:240px}
+.ed-varhint{font-size:12px; color:var(--text_ter); margin-top:6px; padding-left:2px; line-height:1.5}
+.ed-varsnone{font-size:12px; color:var(--text_ter); margin-top:10px; padding-left:2px; line-height:1.5}
+
+/* 通用玻璃小卡（阶段/变量默认值/加模块/快速要求/我的偏好） */
+.ed-card{
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:12px 14px; margin-top:10px; width:100%;
+}
+.ed-sec-t{font-size:14px; font-weight:600; color:var(--text_main); line-height:1.35}
+.ed-sec-h{font-size:12px; color:var(--text_ter); margin-top:3px; line-height:1.55}
+.ed-chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; width:100%}
+
+/* chips：模块 = 加（蓝底主色字）；快速要求 = 开关（灰底，选中主色实心） */
+.ed-mchip, .ed-qchip{
+  border:0; font-family:inherit; font-size:13px; font-weight:500; line-height:1.3;
+  border-radius:14px; padding:7px 11px; cursor:pointer; transition:background .15s, color .15s;
+}
+.ed-mchip{color:var(--primary); background:var(--blue_bg)}
+.ed-mchip:active{opacity:.75}
+.ed-qchip{color:var(--text_sub); background:var(--fill_bg)}
+.ed-qchip.on{color:var(--on_primary); background:var(--primary); font-weight:600}
+
+/* 变量默认值 */
+.ed-vars-t{font-size:12.5px; font-weight:500; color:var(--ok); line-height:1.4}
+.ed-vrow{display:flex; align-items:center; gap:8px; margin-top:8px; width:100%}
+.ed-vchip{
+  display:inline-block; flex:0 0 auto; max-width:42%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font-size:12px; font-weight:500; line-height:1.35; color:var(--ok); background:var(--green_bg);
+  border-radius:6px; padding:3px 7px;
+}
+.ed-vin{
+  flex:1; min-width:0; width:auto; height:40px; padding:8px 10px; font-size:13.5px;
+  background:var(--fill_bg); border:1px solid transparent; border-radius:10px;
+}
+.ed-vin:focus{border-color:var(--primary)}
+.ed-remember{font-size:11.5px; color:var(--text_ter); margin-top:8px; line-height:1.5}
+
+/* Skill 阶段结构 */
+.ed-stage{margin-top:8px; padding:8px 10px; background:var(--fill_bg); border-radius:10px; width:100%}
+.ed-stage-m{font-size:13.5px; font-weight:600; color:var(--text_main); line-height:1.45; word-break:break-word}
+.ed-stage-b{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.ed-sbtn{
+  border:0; font-family:inherit; font-size:12px; font-weight:500; line-height:1.3;
+  color:var(--primary); background:var(--blue_bg); border-radius:12px; padding:5px 10px; cursor:pointer;
+}
+.ed-sbtn.off{color:var(--text_ter); background:transparent; opacity:.5; cursor:default}
+.ed-sbtn.del{color:var(--warn); background:var(--card)}
+.ed-addbtn{
+  border:0; font-family:inherit; font-size:13px; font-weight:600; line-height:1.3;
+  color:var(--on_primary); background:var(--primary); border-radius:14px; padding:8px 14px;
+  margin-top:10px; cursor:pointer;
+}
+
+/* 我的偏好行 */
+.ed-prefs-row{display:flex; align-items:center; gap:10px; width:100%}
+.ed-prefs-l{flex:1; min-width:0}
+.ed-prefs-t{font-size:14px; font-weight:600; color:var(--text_main); line-height:1.35}
+.ed-prefs-s{
+  font-size:12px; color:var(--text_ter); margin-top:3px; line-height:1.5; word-break:break-word;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-line;
+}
+.ed-state{
+  display:inline-block; font-size:11px; font-weight:600; line-height:1.35;
+  color:var(--text_ter); background:var(--fill_bg); border-radius:8px; padding:2px 7px;
+}
+.ed-state.on{color:var(--ok); background:var(--green_bg)}
+.ed-prefs-go{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px}
+.ed-link{
+  border:0; background:transparent; font-family:inherit; font-size:13px; font-weight:600;
+  color:var(--primary); padding:5px 2px; cursor:pointer; line-height:1.3;
+}
+
+/* ══════════ 原版只读视图 ══════════ */
+.ed-origwrap{padding-top:8px}
+.ed-orig-badge{
+  display:inline-block; font-size:12px; font-weight:500; color:var(--text_ter);
+  background:var(--fill_bg); border-radius:10px; padding:4px 10px; line-height:1.35;
+}
+.ed-orig-src{display:flex; gap:8px; margin-top:10px; font-size:12.5px; line-height:1.55; width:100%}
+.ed-orig-src span{color:var(--text_ter); flex:0 0 auto}
+.ed-orig-src b{font-weight:500; color:var(--text_sub); min-width:0; word-break:break-word}
+.ed-orig-t{font-size:24px; font-weight:800; line-height:1.32; color:var(--text_main); margin-top:12px; letter-spacing:-.3px; word-break:break-word}
+.ed-orig-card{
+  margin-top:12px; background:var(--card); border:1px solid var(--line); border-radius:20px;
+  padding:16px; width:100%;
+}
+
+/* ══════════ 改动对照视图 ══════════ */
+.ed-diffwrap{padding-top:8px}
+.ed-diff-head{font-size:20px; font-weight:800; color:var(--text_main); line-height:1.3; letter-spacing:-.2px}
+.ed-diff-empty{margin-top:12px; text-align:center; color:var(--text_ter); font-size:14px; padding:26px 12px}
+.ed-dgroup{margin-top:10px; width:100%}
+.ed-dlabel{font-size:12.5px; color:var(--text_ter); margin-bottom:6px; line-height:1.4}
+.ed-dorig, .ed-dmine{border-radius:12px; padding:10px 12px; width:100%}
+.ed-dorig{background:rgba(232,64,38,.08)}
+.ed-dmine{background:var(--blue_bg); margin-top:6px}
+.ed-dgroup > .ed-dmine:first-child{margin-top:0}
+.ed-dmode{font-size:11px; font-weight:600; line-height:1.35}
+.ed-dorig .ed-dmode{color:var(--warn)}
+.ed-dmine .ed-dmode{color:var(--primary)}
+.ed-dtext{font-size:14.5px; line-height:1.65; color:var(--text_main); margin-top:4px; white-space:pre-wrap; word-break:break-word}
+
+/* ══════════ 选区 → 设为变量：底部固定操作条（sticky 贴视口底，键鼠/触屏都能点到） ══════════ */
+.ed-varbar{
+  position:sticky; bottom:0; z-index:10; width:100%;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  background:linear-gradient(180deg, rgba(241,243,245,0) 0%, var(--app_bg) 24%);
+}
+.ed-vb-in{
+  display:flex; align-items:center; gap:8px; width:100%;
+  background:var(--card); border:1px solid var(--line); border-radius:16px;
+  padding:8px 10px; box-shadow:0 6px 20px rgba(12,20,30,.14);
+}
+.ed-vsel{font-size:13px; font-weight:500; color:var(--text_sub); flex:0 0 auto; white-space:nowrap}
+.ed-vb-sp{flex:1; min-width:0}
+.ed-vok{
+  flex:0 0 auto; white-space:nowrap; border-radius:16px !important;
+  padding:7px 14px !important; font-size:13px !important; font-weight:600 !important; line-height:1.25 !important;
+}
+.ed-vno{
+  flex:0 0 auto; white-space:nowrap; border-radius:16px !important;
+  padding:7px 12px !important; font-size:13px !important; font-weight:500 !important; line-height:1.25 !important;
+  background:var(--fill_bg) !important; border-color:transparent !important; color:var(--text_sub) !important;
+}
+.ed-vname{
+  flex:1; min-width:0; width:auto; height:38px; padding:7px 10px; font-size:13.5px;
+  background:var(--fill_bg); border:1px solid transparent; border-radius:10px;
+}
+.ed-vname:focus{border-color:var(--primary)}
+
+/* ══════════ 弹层（历史版本 / 预览共用 #edMask；确认框 #edDlgMask 在其上） ══════════ */
+.mask.ed-mask{z-index:60}
+.mask.ed-dlgmask{z-index:70}
+.sheet.ed-sheet{
+  width:100%; max-width:420px; max-height:86vh; display:flex; flex-direction:column;
+  padding:16px 16px calc(20px + env(safe-area-inset-bottom, 0px)); overflow:hidden;
+}
+.ed-sheet-t{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  flex:0 0 auto; padding:2px 2px 8px; font-size:17px; font-weight:700; color:var(--text_main); line-height:1.35;
+}
+.ed-x{
+  border:0; background:var(--fill_bg); width:30px; height:30px; border-radius:15px; padding:0;
+  display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex:0 0 30px;
+}
+.ed-sheet-sub{font-size:12px; color:var(--text_ter); line-height:1.55; padding:0 2px; flex:0 0 auto}
+.ed-sheet-scroll{
+  flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  margin-top:10px; width:100%;
+}
+
+/* 历史版本行 */
+.ed-hrow{background:var(--fill_bg); border-radius:14px; padding:11px 12px; margin-bottom:8px; width:100%}
+.ed-hrow-top{display:flex; align-items:center; gap:8px; width:100%}
+.ed-hrow-hit{flex:1; min-width:0; display:flex; align-items:center; gap:8px; cursor:pointer; padding:2px 0}
+.ed-h-time{font-size:13px; color:var(--text_sub); white-space:nowrap; flex:0 0 auto}
+.ed-h-orig{font-size:12px; font-weight:400; color:var(--text_ter); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ed-h-orig.on{color:var(--amber); font-weight:600}
+.ed-hrestore{
+  border:0; font-family:inherit; font-size:12.5px; font-weight:600; line-height:1.25;
+  color:var(--primary); background:var(--blue_bg); border-radius:14px; padding:5px 12px;
+  cursor:pointer; flex:0 0 auto;
+}
+.ed-hrow-body{width:100%; padding-top:6px; cursor:pointer}
+.ed-hrow-cur{display:flex; align-items:center; gap:8px; width:100%}
+.ed-h-cur{
+  flex:1; min-width:0; font-size:12px; font-weight:400; color:var(--text_sub);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.ed-h-cur.diff{font-weight:500; color:var(--text_sub)}
+.ed-h-cur.same{color:var(--ok)}
+.ed-h-tap{font-size:11.5px; color:var(--text_ter); flex:0 0 auto; white-space:nowrap}
+.ed-h-sum{
+  font-size:13px; line-height:1.55; color:var(--text_sub); margin-top:6px; white-space:pre-line; word-break:break-word;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.ed-h-full{
+  margin-top:8px; background:var(--card); border:1px solid var(--line); border-radius:10px;
+  padding:10px 11px; width:100%;
+}
+.ed-h-ftitle{font-size:13.5px; font-weight:600; color:var(--text_main); line-height:1.45; word-break:break-word}
+.ed-h-fbody{font-size:13px; line-height:1.65; color:var(--text_sub); margin-top:6px; white-space:pre-wrap; word-break:break-word}
+.ed-his-empty{font-size:14px; color:var(--text_ter); padding:24px 2px 6px; line-height:1.6}
+
+/* 预览弹层 */
+.ed-pv-status{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px; flex:0 0 auto}
+.ed-pv-chip{
+  display:inline-block; font-size:12px; font-weight:600; line-height:1.35;
+  color:var(--text_ter); background:var(--fill_bg); border-radius:12px; padding:4px 10px;
+}
+.ed-pv-chip.on{color:var(--ok); background:var(--green_bg)}
+.ed-pv-vars{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; flex:0 0 auto}
+.ed-pv-text{
+  font-size:14.5px; line-height:1.75; color:var(--text_main); white-space:pre-wrap; word-break:break-word;
+  background:var(--fill_bg); border:1px solid var(--line); border-radius:14px; padding:13px 14px; min-height:56px;
+}
+
+/* ══════════ 经典深色（html.dark）微调 ══════════ */
+/* 返回圆钮图标：IC 里 stroke 写死 #182431，经典深色下几乎看不见，这里按主题改白 */
+html.dark .ed-page .tb-back svg{stroke:#fff}
+html.dark .ed-dorig{background:rgba(248,113,113,.14)}
+html.dark .ed-vb-in{box-shadow:0 6px 20px rgba(0,0,0,.45)}
+html.dark .ed-varbar{background:linear-gradient(180deg, rgba(18,18,18,0) 0%, #121212 24%)}
+html.dark .ed-orig-card, html.dark .ed-card{box-shadow:none}
+html.dark .ed-dlg .btn.primary.warn{background:var(--warn); color:#121212; border-color:var(--warn)}
+html.dark .ed-h-full{background:var(--card)}
+
+/* ══════════ 沉浸玻璃（html.glass，恒深色；加载在 glass.css 之后） ══════════ */
+html.glass .ed-top{
+  background:rgba(7,17,29,.62);
+  -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+}
+html.glass .ed-title{flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+html.glass .ed-tools{padding:8px 18px 2px; gap:8px}
+html.glass .ed-tool{
+  border:0; background:var(--card); color:#fff; font-size:calc(14px / var(--tz, 1)); font-weight:600;
+  border-radius:18px; padding:8px 14px;
+  -webkit-backdrop-filter:var(--glass_blur); backdrop-filter:var(--glass_blur);
+}
+html.glass .ed-tool:hover{border:0}
+html.glass .ed-status{padding:8px 18px 2px}
+html.glass .ed-seg{
+  background:var(--fill_bg); border:0; border-radius:20px; padding:3px;
+}
+html.glass .ed-seg-b{
+  font-size:calc(14px / var(--tz, 1)); font-weight:600; color:rgba(255,255,255,.66);
+  border-radius:16px; padding:7px 13px;
+}
+html.glass .ed-seg-b.on{background:#fff; color:#0B1220}
+html.glass .ed-chip{
+  font-size:calc(13.5px / var(--tz, 1)); font-weight:600; color:rgba(255,255,255,.5);
+  background:var(--fill_bg); border-radius:16px; padding:8px 13px;
+}
+html.glass .ed-chip.has{color:#FFD666; background:var(--amber_bg)}
+html.glass .ed-chip.on{background:#fff; color:#0B1220}
+html.glass .ed-pill{
+  font-size:calc(13px / var(--tz, 1)); font-weight:600; border-radius:16px; padding:7px 13px;
+}
+html.glass .ed-pill.diff{background:var(--blue_bg); color:#fff}
+html.glass .ed-pill.diff.on{background:#fff; color:#0B1220}
+html.glass .ed-pill.restore{background:var(--fill_bg); color:#FF8A7A}
+
+html.glass .ed-body{padding:10px 18px 30px}
+html.glass .ed-body > #pTitle{margin-top:0}
+html.glass .ed-body > #pBody{min-height:240px}
+html.glass .ed-varhint{font-size:calc(13px / var(--tz, 1)); color:rgba(255,255,255,.5); margin-top:8px}
+html.glass .ed-varsnone{font-size:calc(13px / var(--tz, 1)); color:rgba(255,255,255,.5); margin-top:10px}
+
+html.glass .ed-card{
+  background:var(--card); border:0; border-radius:22px; padding:14px 16px 16px; margin-top:12px;
+  -webkit-backdrop-filter:var(--glass_blur); backdrop-filter:var(--glass_blur);
+}
+html.glass .ed-sec-t{font-size:calc(15.5px / var(--tz, 1)); font-weight:700; color:#fff}
+html.glass .ed-sec-h{font-size:calc(13px / var(--tz, 1)); color:rgba(255,255,255,.55); margin-top:4px}
+html.glass .ed-chips{gap:8px; margin-top:12px}
+html.glass .ed-mchip{
+  background:var(--blue_bg); color:#fff; font-size:calc(13.5px / var(--tz, 1)); font-weight:600;
+  border-radius:16px; padding:8px 12px;
+}
+html.glass .ed-qchip{
+  background:var(--fill_bg); color:rgba(255,255,255,.66); font-size:calc(13.5px / var(--tz, 1)); font-weight:600;
+  border-radius:16px; padding:8px 12px;
+}
+html.glass .ed-qchip.on{background:#fff; color:#0B1220}
+
+html.glass .ed-vars-t{font-size:calc(13.5px / var(--tz, 1)); color:var(--ok)}
+html.glass .ed-vchip{font-size:calc(13px / var(--tz, 1)); border-radius:10px; padding:4px 9px; background:var(--green_bg); color:var(--ok)}
+html.glass .ed-vin{
+  background:var(--ctl); border:0; height:44px; padding:10px 12px; font-size:calc(15px / var(--tz, 1));
+  color:#fff; border-radius:14px;
+}
+html.glass .ed-vin:focus{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45); border:0}
+html.glass .ed-vin::placeholder{color:rgba(255,255,255,.45)}
+html.glass .ed-remember{font-size:calc(12.5px / var(--tz, 1)); color:rgba(255,255,255,.5); margin-top:10px}
+
+html.glass .ed-stage{background:var(--fill_bg); border-radius:14px; padding:10px 12px; margin-top:10px}
+html.glass .ed-stage-m{font-size:calc(14.5px / var(--tz, 1)); font-weight:600; color:#fff}
+html.glass .ed-stage-b{gap:6px; margin-top:8px}
+html.glass .ed-sbtn{
+  font-size:calc(13px / var(--tz, 1)); font-weight:600; border-radius:14px; padding:6px 11px;
+  background:var(--blue_bg); color:#fff;
+}
+html.glass .ed-sbtn.off{background:transparent; color:rgba(255,255,255,.5)}
+html.glass .ed-sbtn.del{background:var(--card); color:#FF8A7A}
+html.glass .ed-addbtn{font-size:calc(14px / var(--tz, 1)); font-weight:600; border-radius:16px; padding:9px 15px; margin-top:12px}
+
+html.glass .ed-prefs-t{font-size:calc(15.5px / var(--tz, 1)); font-weight:600; color:#fff}
+html.glass .ed-prefs-s{font-size:calc(13px / var(--tz, 1)); color:rgba(255,255,255,.55); margin-top:4px}
+html.glass .ed-state{font-size:calc(12px / var(--tz, 1)); color:rgba(255,255,255,.55); background:var(--fill_bg); border-radius:10px; padding:3px 8px}
+html.glass .ed-state.on{color:#7FE0C8; background:var(--green_bg)}
+html.glass .ed-link{font-size:calc(14px / var(--tz, 1)); font-weight:600; color:#fff; padding:6px 2px}
+html.glass .ed-prefs-go{margin-top:10px}
+
+html.glass .ed-orig-badge{font-size:calc(13px / var(--tz, 1)); color:rgba(255,255,255,.55); background:var(--fill_bg); border-radius:12px; padding:5px 11px}
+html.glass .ed-orig-src span{color:rgba(255,255,255,.5); font-size:calc(13px / var(--tz, 1))}
+html.glass .ed-orig-src b{color:rgba(255,255,255,.75); font-size:calc(13.5px / var(--tz, 1))}
+html.glass .ed-orig-t{font-size:calc(26px / var(--tz, 1)); font-weight:800; color:#fff; margin-top:14px}
+html.glass .ed-orig-card{
+  background:var(--card); border:0; border-radius:24px; padding:20px 18px; margin-top:14px;
+  -webkit-backdrop-filter:var(--glass_blur); backdrop-filter:var(--glass_blur);
+}
+
+html.glass .ed-diff-head{font-size:calc(21px / var(--tz, 1)); font-weight:800; color:#fff}
+html.glass .ed-diff-empty{font-size:calc(14.5px / var(--tz, 1)); color:rgba(255,255,255,.55); background:var(--card); border:0; border-radius:22px; margin-top:12px}
+html.glass .ed-dlabel{font-size:calc(13px / var(--tz, 1)); color:rgba(255,255,255,.55)}
+html.glass .ed-dorig{background:rgba(255,138,122,.16); border-radius:16px; padding:12px 13px}
+html.glass .ed-dmine{background:var(--blue_bg); border-radius:16px; padding:12px 13px}
+html.glass .ed-dorig .ed-dmode{color:#FF8A7A; font-size:calc(12px / var(--tz, 1))}
+html.glass .ed-dmine .ed-dmode{color:#fff; font-size:calc(12px / var(--tz, 1))}
+html.glass .ed-dtext{font-size:calc(15px / var(--tz, 1)); line-height:1.7; color:#fff}
+
+html.glass .ed-varbar{
+  padding:10px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  background:linear-gradient(180deg, rgba(7,17,29,0) 0%, rgba(7,17,29,.82) 26%);
+}
+html.glass .ed-vb-in{
+  background:rgba(22,30,44,.92); border:0; border-radius:20px; padding:10px;
+  -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px);
+  box-shadow:0 10px 28px rgba(0,0,0,.35);
+}
+html.glass .ed-vsel{font-size:calc(14px / var(--tz, 1)); color:rgba(255,255,255,.75)}
+html.glass .ed-vname{
+  background:var(--ctl); border:0; color:#fff; height:42px; padding:9px 12px;
+  font-size:calc(15px / var(--tz, 1)); border-radius:14px;
+}
+html.glass .ed-vname:focus{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
+html.glass .ed-vname::placeholder{color:rgba(255,255,255,.45)}
+html.glass .ed-vok{
+  background:#fff !important; color:#0B1220 !important; border:0 !important;
+  font-size:calc(14px / var(--tz, 1)) !important; font-weight:600 !important;
+  border-radius:18px !important; padding:9px 15px !important;
+}
+html.glass .ed-vno{
+  background:var(--ctl) !important; color:#fff !important; border:0 !important;
+  font-size:calc(14px / var(--tz, 1)) !important; font-weight:600 !important;
+  border-radius:18px !important; padding:9px 13px !important;
+}
+
+html.glass .sheet.ed-sheet{background:rgba(22,30,44,.92); -webkit-backdrop-filter:blur(30px); backdrop-filter:blur(30px)}
+html.glass .ed-sheet-t{font-size:calc(18px / var(--tz, 1)); font-weight:800; color:#fff}
+html.glass .ed-x{background:var(--ctl)}
+html.glass .ed-x svg{stroke:rgba(255,255,255,.8)}
+html.glass .ed-sheet-sub{font-size:calc(13px / var(--tz, 1)); color:rgba(255,255,255,.55)}
+html.glass .ed-hrow{background:rgba(255,255,255,.08); border-radius:18px; padding:12px 13px}
+html.glass .ed-h-time{font-size:calc(13.5px / var(--tz, 1)); color:rgba(255,255,255,.66)}
+html.glass .ed-h-orig{font-size:calc(13px / var(--tz, 1)); color:rgba(255,255,255,.5)}
+html.glass .ed-h-orig.on{color:#FFD666}
+html.glass .ed-hrestore{
+  background:var(--blue_bg); color:#fff; font-size:calc(13.5px / var(--tz, 1)); font-weight:600;
+  border-radius:16px; padding:6px 13px;
+}
+html.glass .ed-h-cur{font-size:calc(13px / var(--tz, 1)); color:rgba(255,255,255,.66)}
+html.glass .ed-h-cur.same{color:#7FE0C8}
+html.glass .ed-h-tap{font-size:calc(12.5px / var(--tz, 1)); color:rgba(255,255,255,.5)}
+html.glass .ed-h-sum{font-size:calc(14px / var(--tz, 1)); line-height:1.6; color:rgba(255,255,255,.66)}
+html.glass .ed-h-full{background:var(--card); border:0; border-radius:14px; padding:12px}
+html.glass .ed-h-ftitle{font-size:calc(15px / var(--tz, 1)); font-weight:600; color:#fff}
+html.glass .ed-h-fbody{font-size:calc(14px / var(--tz, 1)); line-height:1.7; color:rgba(255,255,255,.66)}
+html.glass .ed-his-empty{font-size:calc(14.5px / var(--tz, 1)); color:rgba(255,255,255,.55)}
+html.glass .ed-pv-chip{font-size:calc(13px / var(--tz, 1)); font-weight:600; background:var(--fill_bg); color:rgba(255,255,255,.55); border-radius:14px; padding:5px 11px}
+html.glass .ed-pv-chip.on{background:var(--green_bg); color:#7FE0C8}
+html.glass .ed-pv-vars .ed-vchip{font-size:calc(13px / var(--tz, 1))}
+html.glass .ed-pv-text{
+  background:var(--ctl); border:0; border-radius:18px; padding:14px 15px;
+  font-size:calc(15.5px / var(--tz, 1)); line-height:1.75; color:#fff;
+}
+
+/* 确认框：警示按钮（放弃并离开）在玻璃下用警示色底 + 深字，保证对比度 */
+.ed-dlg .btn.primary.warn{background:var(--warn); border-color:var(--warn); color:#fff}
+html.glass .ed-dlg .btn.primary.warn{background:#FF8A7A; color:#0B1220; border:0}
+
+/* 小屏：弹层宽度/内边距收一点，保证历史行与预览文字不挤 */
+@media (max-width: 380px) {
+  .sheet.ed-sheet{max-width:none; padding-left:12px; padding-right:12px}
+  .ed-hrow{padding:10px 10px}
+  .ed-chips{gap:7px}
+  .ed-mchip, .ed-qchip{padding:7px 10px; font-size:12.5px}
+}
