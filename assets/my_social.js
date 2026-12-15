@@ -616,6 +616,8 @@
     }
     var back = '';
     try { back = location.origin + location.pathname; } catch (e) { back = String(location.href || '').split('#')[0]; }
+    /* 记住从哪发起：我的页 → 登录后回我的页；其它（好友页）→ 回好友页 */
+    try { sessionStorage.setItem('izy.oauthFrom', (lg && lg.from === 'mine') ? 'mine' : 'friends'); } catch (e) { /* ignore */ }
     var url = state.base + '/auth/' + provider + '/start?return=' + encodeURIComponent(back);
     try { location.href = url; } catch (e) { return false; }
     return true;
@@ -636,13 +638,21 @@
       error: p.get('error') || ''
     };
   }
-  /** 同步把 #auth?... 换成 #mine/friends（在 await 之前调用，避免 AppBoot / 路由把库页当目标） */
+  /** OAuth 回跳落点：从「我的」页发起 → 回 #mine；从好友页/其它 → 回 #mine/friends */
+  function authReturnHash() {
+    var f = '';
+    try { f = sessionStorage.getItem('izy.oauthFrom') || ''; } catch (e) { /* ignore */ }
+    return f === 'mine' ? '#mine' : '#mine/friends';
+  }
+  /** 同步把 #auth?... 换成回跳落点（在 await 之前调用，避免 AppBoot / 路由把库页当目标） */
   function cleanAuthHashSync() {
+    var target = authReturnHash();
     try {
-      if (String(location.hash || '').indexOf(AUTH_HASH_PREFIX) === 0) history.replaceState(null, '', '#mine/friends');
+      if (String(location.hash || '').indexOf(AUTH_HASH_PREFIX) === 0) history.replaceState(null, '', target);
     } catch (e) {
-      try { location.hash = 'mine/friends'; } catch (e2) { /* ignore */ }
+      try { location.hash = target.slice(1); } catch (e2) { /* ignore */ }
     }
+    try { sessionStorage.removeItem('izy.oauthFrom'); } catch (e) { /* ignore */ }
   }
 
   async function resolveAndAuth() {
@@ -1368,6 +1378,7 @@
         +   '<button class="soc-copy" id="lgCopyId" type="button">' + escH(st('复制', 'Copy')) + '</button></div>'
         + '<div class="soc-sheet-btns">'
         +   '<button class="soc-btn soc-btn-primary" id="lgGoSocial" type="button">' + escH(T('lib.social', st('好友与群组', 'Friends & groups'))) + '</button>'
+        +   '<button class="soc-btn soc-btn-ghost" id="lgEditProfile" type="button">' + escH(T('mine.editProfile', st('编辑资料', 'Edit profile'))) + '</button>'
         +   '<button class="soc-btn soc-btn-ghost" id="lgAccountLogout" type="button">' + escH(T('profile.logout', st('退出登录', 'Sign out'))) + '</button>'
         + '</div>'
         + srvBoxHtml()
@@ -1743,6 +1754,7 @@
         else go('mine/friends');
       });
       on('lgAccountLogout', function () { closeLoginSheet(); confirmLogout(); });
+      on('lgEditProfile', function () { closeLoginSheet(); go('mine/profile'); });
       on('lgCopyId', function () { copyWithToast((state.user && state.user.publicId) || '', st('ID 已复制', 'ID copied')); });
       if (state.conn !== 'ok') {
         showLoginErr(st('未连接服务器：请先填写服务器地址并点「连接」', 'Server not connected — enter the server URL and tap Connect'));
@@ -1776,13 +1788,21 @@
   }
 
   function afterLoginSuccess(msg) {
+    var from = lg && lg.from;
     closeLoginSheet();
     state.lastError = null;
     state.oauthError = '';
     state.addMsg = null;
     state.groupMsg = null;
-    state.autoPending = true;
     showToast(msg);
+    /* 从「我的」页头像区直接登录 → 留在我的页，顶部立刻变成账号信息（App 口径：登录不强制跳页） */
+    if (from === 'mine') {
+      state.autoPending = false;
+      if (isMinePage()) rerenderWhenReady(true);
+      else go('mine');
+      return;
+    }
+    state.autoPending = true;
     if (isFriendsPage()) {
       state.autoPending = false;
       rerenderWhenReady(true);
@@ -1801,72 +1821,74 @@
   });
 
   /* ══════════════════════════════════════════════════════════════
-   * ① 我的页：包装 viewMine / bindMine（只注入「账号」组，原行/ID 不动）
+   * ① 我的页：对齐手机 MinePage —— 头像/昵称区就是登录入口（profileArea）
+   *    · 未登录：头像 + 「点击登录」+「手机号 / QQ / 微信登录」；点这一块直接弹登录弹层（不另插「账号」卡片，不破坏 App 的 统计→偏好→数据→关于 结构）。
+   *    · 已登录：头像（账号头像）+ 账号昵称 + 登录方式/掩码手机号 + 我的 ID；点这一块打开账号弹层（好友与群组 / 编辑资料 / 退出登录）。
+   *    · 从我的页登录成功后留在我的页，顶部立即变为账号信息；从好友页登录仍回好友页。
    * ══════════════════════════════════════════════════════════════ */
-  function mineBlockHtml() {
+  function userAvatarSrc(u) {
+    var a = Number(u && u.avatar);
+    if (!isFinite(a) || a < 0 || a > 6) a = 0;
+    return 'assets/img/avatar_' + (a === 0 ? 'default' : a) + '.png';
+  }
+  function mineProfChev(html) {
+    var m = html.match(/<span class="mm-go">([\s\S]*?)<\/span>/);
+    return m ? m[1] : '';
+  }
+  function mineLocalAvatar(html) {
+    var m = html.match(/<span class="mm-av"><img src="([^"]+)"/);
+    return m ? m[1] : 'assets/img/avatar_default.png';
+  }
+  function mineProfInner(html) {
     var logged = !!(state.token && state.user);
     var pending = !!(state.token && !state.user && (state.auth === 'pending' || state.auth === 'unreachable'));
     var down = state.conn === 'down' || state.auth === 'unreachable';
-    var srvHint = down
-      ? '<div class="mm-div"></div><div class="mm-drow soc-mine-hint" id="mmSrvHintRow" role="button" tabindex="0"><span class="mm-dcol"><b>' + escH(st('未连接服务器 · 去设置', 'Server offline · Settings')) + '</b><i>' + escH(st('点这里检查服务器地址；好友与群组暂不可用', 'Tap to check the server URL; friends & groups are unavailable')) + '</i></span>' + CHEV + '</div>'
-      : '';
+    var chev = mineProfChev(html);
+    var avSrc, name, bio, extra = '';
     if (logged) {
       var u = state.user || {};
-      var nick = u.nickname || st('用户', 'User');
-      var meta = methodText(u) + (u.phoneMasked ? ' · ' + u.phoneMasked : '');
-      return '<div class="mm-gt">' + escH(st('账号', 'Account')) + '</div>'
-        + '<div class="mm-card soc-mine-card">'
-        +   '<div class="mm-drow soc-mine-acct" id="mmAccountRow" role="button" tabindex="0">'
-        +     '<span class="soc-av soc-mine-av">' + escH(initialOf(nick)) + '</span>'
-        +     '<span class="mm-dcol soc-mine-col"><b>' + escH(nick) + '</b><i>' + escH(meta) + '</i><i class="soc-mine-idline">' + escH(st('我的 ID：', 'My ID: ')) + '<span class="soc-mine-idv">' + escH(u.publicId || '') + '</span></i></span>'
-        +     CHEV
-        +   '</div>'
-        +   '<div class="mm-div"></div>'
-        +   '<div class="mm-drow" id="mmSocialRow" role="button" tabindex="0"><span class="mm-dcol"><b>' + escH(T('lib.social', st('好友与群组', 'Friends & groups'))) + '</b><i>' + escH(st('加好友、建群、互传组包', 'Add friends, create groups, exchange packs')) + '</i></span>' + CHEV + '</div>'
-        +   srvHint
-        +   '<div class="mm-div"></div>'
-        +   '<div class="mm-drow" id="mmLogoutRow" role="button" tabindex="0"><span class="mm-dcol"><b>' + escH(T('profile.logout', st('退出登录', 'Sign out'))) + '</b><i>' + escH(st('退出后需重新登录；本机锦囊与 Key 不受影响', 'You will need to sign in again; local prompts & keys stay')) + '</i></span>' + CHEV + '</div>'
-        + '</div>';
+      name = u.nickname || st('用户', 'User');
+      bio = methodText(u) + (u.phoneMasked ? ' · ' + u.phoneMasked : '');
+      extra = st('我的 ID：', 'My ID: ') + (u.publicId || '');
+      avSrc = userAvatarSrc(u);
+    } else {
+      avSrc = mineLocalAvatar(html);
+      name = T('mine.login', st('点击登录', 'Tap to sign in'));
+      bio = pending ? st('正在验证登录状态…', 'Verifying your session…')
+        : (down ? st('未连接服务器 · 点击登录/设置', 'Server offline · tap to sign in / configure') : st('手机号 / QQ / 微信登录', 'Phone / QQ / WeChat sign-in'));
     }
-    var sub = pending
-      ? st('正在验证登录状态…', 'Verifying your session…')
-      : st('登录后可加好友、建群、互传组包', 'Sign in to add friends, create groups and exchange packs');
-    return '<div class="mm-gt">' + escH(st('账号', 'Account')) + '</div>'
-      + '<div class="mm-card soc-mine-card">'
-      +   '<div class="mm-drow" id="mmLoginRow" role="button" tabindex="0"><span class="mm-dcol"><b>' + escH(st('登录 / 注册', 'Sign in / Register')) + '</b><i>' + escH(sub) + '</i></span>' + CHEV + '</div>'
-      +   '<div class="mm-div"></div>'
-      +   '<div class="mm-row" id="mmSocialRow" role="button" tabindex="0"><span class="mm-rl">' + escH(T('lib.social', st('好友与群组', 'Friends & groups'))) + '</span><span class="mm-val">' + escH(st('登录后可用', 'Sign in to use')) + '</span>' + CHEV + '</div>'
-      +   srvHint
-      + '</div>';
+    return '<span class="mm-av"><img src="' + escH(avSrc) + '" alt="" onerror="this.onerror=null;this.src=\'assets/img/avatar_default.png\'"></span>'
+      + '<div class="mm-ptxt"><div class="mm-name">' + escH(name) + '</div><div class="mm-bio">' + escH(bio) + '</div>'
+      + (extra ? '<div class="mm-extra">' + escH(extra) + '</div>' : '')
+      + '</div><span class="mm-go">' + chev + '</span>';
   }
-
   var origViewMine = window.viewMine;
   window.viewMine = function () {
     var html = '';
     try { html = (typeof origViewMine === 'function') ? String(origViewMine() || '') : ''; } catch (e) { html = ''; }
-    var block = '';
-    try { block = '<div id="socMineAccount">' + mineBlockHtml() + '</div>'; } catch (e) { block = ''; }
-    if (!block) return html;
-    if (html.indexOf('<div class="mm-body">') >= 0) {
-      return html.replace('<div class="mm-body">', '<div class="mm-body">' + block);
-    }
-    /* 兜底：my_mine.js 结构变化时，插到第一个分组标题前；再不行就拼在末尾 */
-    if (/<div class="mm-gt"/.test(html)) return html.replace(/<div class="mm-gt"/, block + '<div class="mm-gt"');
-    return html + block;
+    if (!html) return html;
+    var pat = /(<div class="mm-prof" id="mmProfile"[^>]*>)[\s\S]*?(<\/div>\s*<div class="mm-stats">)/;
+    if (!pat.test(html)) return html;
+    var inner = '';
+    try { inner = mineProfInner(html); } catch (e) { inner = ''; }
+    if (!inner) return html;
+    return html.replace(pat, function (m, a, b) { return a + inner + b; });
   };
-
   var origBindMine = window.bindMine;
   window.bindMine = function () {
     try { if (typeof origBindMine === 'function') origBindMine(); } catch (e) { /* 原页面绑定失败也继续绑我们的 */ }
-    var on = function (id, fn) { var el = byId(id); if (el) el.onclick = fn; };
-    on('mmLoginRow', function () { openLoginSheet({ from: 'mine' }); });
-    on('mmSocialRow', function () {
-      if (isFriendsPage()) { rerenderWhenReady(true); if (state.auth === 'ok' && !state.loading) loadSocial(); }
-      else go('mine/friends');
-    });
-    on('mmAccountRow', function () { openLoginSheet({ from: 'mine', account: true }); });
-    on('mmLogoutRow', confirmLogout);
-    on('mmSrvHintRow', function () { openLoginSheet({ from: 'mine', focusServer: true }); });
+    var prof = byId('mmProfile');
+    if (!prof) return;
+    prof.onclick = function () {
+      if (state.token && state.user) openLoginSheet({ from: 'mine', account: true });
+      else openLoginSheet({ from: 'mine', focusServer: state.conn === 'down' || state.auth === 'unreachable' });
+    };
+    prof.onkeydown = function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ' || ev.keyCode === 13 || ev.keyCode === 32) {
+        ev.preventDefault();
+        if (typeof prof.onclick === 'function') prof.onclick();
+      }
+    };
   };
 
   /* ══════════════════════════════════════════════════════════════
