@@ -3,15 +3,11 @@
    对齐手机 LibraryPage 当前：页头大标题 + 4 个 44 玻璃圆钮（＋/好友/滑杆 Tune/回收站·角标）+ 搜索玻璃条；
    筛选行一行 全部 / 最近用过 / 收藏 / Prompt / Skill（选中主色胶囊）；全部=推荐+题材分组（无条数、默认只开推荐、无收藏组）；
    最近用过/收藏/Prompt/Skill 平铺；卡片收藏星 22px（星下铅笔保留、卡高不变）；
-   开合弹簧节奏近似：开 450ms / 合 600ms（CSS transition + 渐显，arrow 同节奏）；多选专用页头 / 多选勾选圆保留。
+   开合（v2.2，2026-12-14 晚）：用户「还是好卡，傻快也行」→ 目录折叠与卡片展开都改**无动画立刻到位**；变更帧临时关列表模糊（.folding）；多选专用页头 / 多选勾选圆保留。
    颜色全部走 my_theme.css 的 --g_* token（深/浅自动跟随）；本文件加载在 my_lib.css 之后，覆盖旧库页规则。
    ══════════════════════════════════════════════════════════════════════ */
 
-/* ── 开合节奏（JS openCard/closeCard/animateGroupOpen/Close 用同值） ── */
-.libwrap{
-  --fold-open: 450ms cubic-bezier(0.22, 1.05, 0.36, 1);
-  --fold-close: 600ms cubic-bezier(0.25, 0.9, 0.3, 1);
-}
+/* ── 开合：无动画（v2.2 傻快） ── */
 
 /* ══════════ 固定头部：大标题 + 4 圆钮 + 搜索 ══════════ */
 .libfix{flex:0 0 auto; position:relative; z-index:3}
@@ -120,9 +116,9 @@ html.glass .libwrap .search.lib-search .clear svg{width:16px; height:16px; strok
   width:24px; height:24px; flex:0 0 24px; margin:0 6px 0 0;
   display:flex; align-items:center; justify-content:center; color:var(--g_sub);
   transform:rotate(-90deg);
-  transition:transform var(--fold-close);
+  transition:none;
 }
-.lsechead.open .lsarrow{transform:rotate(0deg); transition:transform var(--fold-open)}
+.lsechead.open .lsarrow{transform:rotate(0deg); transition:none}
 .lsarrow svg{display:block; width:16px; height:16px}
 .lst{
   font-size:calc(16px / var(--tz,1)); font-weight:700; letter-spacing:.2px; color:var(--g_text);
@@ -146,7 +142,7 @@ html.glass .libwrap .grip i{background:var(--g_ter)}
 html.glass .plist .pcard{
   position:relative; background:var(--g_card); border:0; border-radius:16px; padding:12px; cursor:pointer;
   -webkit-backdrop-filter:blur(22px) saturate(1.18); backdrop-filter:blur(22px) saturate(1.18);
-  transition:background-color 260ms ease, border-color 260ms ease;
+  transition:none;
 }
 html.glass .plist .pcard.open{background:rgba(255,255,255,.12)}
 html.glass.light .plist .pcard.open{background:rgba(255,255,255,.50)}
@@ -198,7 +194,6 @@ html.glass .libwrap.selmode .plist .pcard.onsel{border-color:var(--primary)}
 html.glass .plist .pcard .pexp{
   margin-top:0; padding-left:38px; padding-right:2px;
   max-height:0; opacity:0; overflow:hidden; visibility:hidden; pointer-events:none;
-  transform:translateY(-8px); will-change:max-height, opacity;
 }
 html.glass .plist .pcard.open .pexp{visibility:visible; pointer-events:auto}
 html.glass .plist .pvrow span{color:var(--g_sub)}
@@ -240,12 +235,11 @@ html.glass .tmdiv{background:var(--g_line)}
   .libtabs{padding-left:10px; padding-right:10px}
 }
 
-/* ══════════ 目录开合（v2.1，App 版弹簧）：JS 在开合中的组上加 .folding ══════════
-   只对正在开合的组临时关掉卡片 backdrop-filter（手机原生玻璃不卡；网页每帧重采样模糊是卡的主因），结束立即恢复；
-   高度/透明度/箭头由 rAF 弹簧逐帧写（见 app.js foldSection），不再走 CSS max-height 过渡。 */
+/* ══════════ 开合「傻快」（v2.2）：JS 在目录开合/卡片展开变更的那 1–2 帧给 #list 加 .folding ══════════
+   临时关掉列表卡片 backdrop-filter，让 DOM 变更只做一次平铺绘制（不逐帧重采样模糊），下一帧恢复玻璃模糊。
+   目录折叠/卡片展开不再做 height/max-height/transform 过渡（见 app.js toggleSec/openCard/closeCard）。 */
 .plist.folding .pcard{
   -webkit-backdrop-filter:none !important;
   backdrop-filter:none !important;
   transition:none !important;
 }
-.lsec.folding .pgroup{will-change:height, opacity}
