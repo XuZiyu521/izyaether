@@ -1,0 +1,241 @@
+/* ══════════════════════════════════════════════════════════════════════
+   izyAether Web · 锦囊库页 v2（websync2 2026-12-14 晚）
+   对齐手机 LibraryPage 当前：页头大标题 + 4 个 44 玻璃圆钮（＋/好友/滑杆 Tune/回收站·角标）+ 搜索玻璃条；
+   筛选行一行 全部 / 最近用过 / 收藏 / Prompt / Skill（选中主色胶囊）；全部=推荐+题材分组（无条数、默认只开推荐、无收藏组）；
+   最近用过/收藏/Prompt/Skill 平铺；卡片收藏星 22px（星下铅笔保留、卡高不变）；
+   开合弹簧节奏近似：开 450ms / 合 600ms（CSS transition + 渐显，arrow 同节奏）；多选专用页头 / 多选勾选圆保留。
+   颜色全部走 my_theme.css 的 --g_* token（深/浅自动跟随）；本文件加载在 my_lib.css 之后，覆盖旧库页规则。
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── 开合节奏（JS openCard/closeCard/animateGroupOpen/Close 用同值） ── */
+.libwrap{
+  --fold-open: 450ms cubic-bezier(0.22, 1.05, 0.36, 1);
+  --fold-close: 600ms cubic-bezier(0.25, 0.9, 0.3, 1);
+}
+
+/* ══════════ 固定头部：大标题 + 4 圆钮 + 搜索 ══════════ */
+.libfix{flex:0 0 auto; position:relative; z-index:3}
+.libhead2{padding:calc(18px + env(safe-area-inset-top,0px)) 18px 0}
+.libhead2 .lh-top{display:flex; align-items:center; gap:10px; width:100%; min-height:44px}
+.libhead2 .lh-top h1{
+  margin:0; flex:1; min-width:0; color:var(--g_text);
+  font-size:calc(30px / var(--tz,1)); line-height:1.2; font-weight:800; letter-spacing:-.3px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+/* 44 玻璃圆钮（手机 glassRoundBtn：24 线性图标；深=白图标 / 浅=墨图标，图标走 currentColor） */
+.gbtn2{
+  position:relative; width:44px; height:44px; flex:0 0 44px; padding:0; border:0; border-radius:22px;
+  display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--g_text);
+  background:var(--g_card);
+  -webkit-backdrop-filter:blur(22px) saturate(1.18); backdrop-filter:blur(22px) saturate(1.18);
+  box-shadow:inset 0 1px 0 var(--g_rim), inset 0 0 0 1px var(--g_line), 0 2px 8px rgba(0,0,0,.10);
+  -webkit-tap-highlight-color:transparent; font-family:inherit;
+  transition:transform 140ms ease, opacity 140ms ease, color 160ms ease;
+}
+html.glass.light .gbtn2{
+  background:rgba(255,255,255,.42);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92), inset 0 0 0 1px rgba(255,255,255,.55), 0 4px 14px rgba(24,36,49,.10);
+}
+.gbtn2 svg{width:24px; height:24px; display:block; overflow:visible}
+.gbtn2.on{color:var(--g_star)}
+.gbtn2:active{transform:scale(.94); opacity:.86}
+.gbtn2 .badge{
+  position:absolute; top:-3px; right:-3px; min-width:18px; height:18px; padding:0 5px;
+  border-radius:9px; font-style:normal; font-size:11px; font-weight:700; line-height:18px;
+  display:flex; align-items:center; justify-content:center;
+  background:#FF6B57; color:#fff; box-shadow:0 0 0 2px rgba(24,36,49,.10);
+}
+
+/* 搜索玻璃条（48 高 / 24 圆角 / 1.5 边框；浅色细节由 my_theme.css 的 light 规则接管） */
+html.glass .libwrap .search.lib-search{
+  position:relative; z-index:2; display:flex; align-items:center;
+  margin:14px 0 0; height:48px; border-radius:24px; padding:0 14px 0 18px; gap:10px;
+  background:rgba(255,255,255,.18); border:0;
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22), inset 0 1px 0 rgba(255,255,255,.16);
+  -webkit-backdrop-filter:blur(22px) saturate(1.18); backdrop-filter:blur(22px) saturate(1.18);
+}
+html.glass .libwrap .search.lib-search svg{width:20px; height:20px; flex:0 0 20px; stroke:var(--g_sub); display:block}
+html.glass .libwrap .search.lib-search input{
+  flex:1; min-width:0; height:46px; padding:0; border:0; outline:none; background:transparent; box-shadow:none;
+  font-size:calc(16.5px / var(--tz,1)); color:var(--g_text); caret-color:var(--primary);
+  -webkit-appearance:none; appearance:none;
+}
+html.glass .libwrap .search.lib-search input::placeholder{color:var(--g_ter)}
+html.glass .libwrap .search.lib-search .clear{flex:0 0 auto; display:flex; align-items:center; padding:8px 2px 8px 6px; cursor:pointer}
+html.glass .libwrap .search.lib-search .clear svg{width:16px; height:16px; stroke:var(--g_sub)}
+
+/* 筛选页签：一行 全部 / 最近用过 / 收藏 / Prompt / Skill（可横滑；选中=主色胶囊；右侧渐隐提示可滑） */
+.libtabs{
+  position:relative; z-index:2; display:flex; align-items:center; gap:2px;
+  margin:12px 0 0; padding:0 12px 2px; overflow-x:auto; overflow-y:hidden;
+  -webkit-overflow-scrolling:touch; scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 93%,transparent); mask-image:linear-gradient(90deg,#000 93%,transparent);
+}
+.libtabs::-webkit-scrollbar{display:none}
+.ltab{
+  flex:0 0 auto; height:36px; padding:0 15px; border:0; border-radius:18px; background:transparent;
+  font-family:inherit; font-size:calc(15px / var(--tz,1)); font-weight:600; color:var(--g_sub);
+  cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent;
+  transition:background-color 200ms ease, color 200ms ease;
+}
+.ltab:hover{color:var(--g_text)}
+.ltab.on{background:var(--primary); color:var(--on_primary); font-weight:700}
+.ltab:active{opacity:.78}
+
+/* ══════════ 多选专用页头（返回圆钮 + 多选分享/共 N 条 + 分享；普通页头整体隐藏；页签行保留） ══════════ */
+.libsel{display:none}
+.libwrap.selmode .libhead2{display:none}
+.libwrap.selmode .libsel{display:flex}
+.selhead{
+  align-items:center; gap:12px; width:100%; box-sizing:border-box;
+  padding:calc(18px + env(safe-area-inset-top,0px)) 18px 0; min-height:62px;
+}
+.selback{
+  width:44px; height:44px; flex:0 0 44px; border-radius:22px; padding:0; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; color:var(--g_text);
+  background:var(--g_card); border:0;
+  box-shadow:inset 0 1px 0 var(--g_rim), inset 0 0 0 1px var(--g_line), 0 2px 8px rgba(0,0,0,.10);
+  -webkit-backdrop-filter:blur(22px) saturate(1.18); backdrop-filter:blur(22px) saturate(1.18);
+}
+.selback svg{width:22px; height:22px; display:block}
+.selback:active{opacity:.72}
+.selttl{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start}
+.selttl b{font-size:calc(22px / var(--tz,1)); font-weight:800; line-height:1.2; color:var(--g_text);
+  max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.selttl i{font-style:normal; font-size:calc(12.5px / var(--tz,1)); line-height:1.3; color:var(--g_sub); margin-top:2px}
+.selshare{flex:0 0 auto; border:0; border-radius:20px; padding:9px 20px; font-family:inherit;
+  font-size:calc(15px / var(--tz,1)); font-weight:600; background:var(--primary); color:var(--on_primary); cursor:pointer}
+.selshare:active{opacity:.82}
+
+/* ══════════ 列表：全部=推荐+题材分组（无条数、默认只开推荐）；其余=平铺 ══════════ */
+.libwrap .page.libpage{padding:14px 16px calc(176px + env(safe-area-inset-bottom,0px))}
+.libwrap .plist{display:flex; flex-direction:column; gap:8px; margin-top:0}
+.lsec{display:flex; flex-direction:column; min-width:0}
+.lsechead{
+  display:flex; align-items:center; height:40px; margin:0 0 12px; padding:0 2px;
+  cursor:pointer; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
+}
+.lsechead.first{margin-top:0}
+.lsarrow{
+  width:24px; height:24px; flex:0 0 24px; margin:0 6px 0 0;
+  display:flex; align-items:center; justify-content:center; color:var(--g_sub);
+  transform:rotate(-90deg);
+  transition:transform var(--fold-close);
+}
+.lsechead.open .lsarrow{transform:rotate(0deg); transition:transform var(--fold-open)}
+.lsarrow svg{display:block; width:16px; height:16px}
+.lst{
+  font-size:calc(16px / var(--tz,1)); font-weight:700; letter-spacing:.2px; color:var(--g_text);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.lsec > .pgroup{display:flex; flex-direction:column; gap:8px; padding-bottom:8px}
+.lsec:last-child > .pgroup{padding-bottom:0}
+/* 分组整理模式（长按组标题进入）：组行 + 抓手 */
+.secmodetop .ltr-t{color:var(--g_ter); font-size:12px}
+.secmodetop .secdone{background:var(--primary); color:var(--on_primary); border-radius:14px; padding:5px 14px; font-size:13px; font-weight:600}
+.secrows{display:flex; flex-direction:column; gap:8px}
+html.glass .libwrap .secrow{
+  background:var(--g_card); border:0; border-radius:16px;
+  -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px);
+  box-shadow:inset 0 1px 0 var(--g_rim), inset 0 0 0 1px var(--g_line);
+}
+html.glass .libwrap .secrow .lst{font-size:15px; font-weight:600}
+html.glass .libwrap .grip i{background:var(--g_ter)}
+
+/* ══════════ 卡片（星 22px + 铅笔 19px；卡高不变：文字列 66 ≥ 动作列 28+36=64） ══════════ */
+html.glass .plist .pcard{
+  position:relative; background:var(--g_card); border:0; border-radius:16px; padding:12px; cursor:pointer;
+  -webkit-backdrop-filter:blur(22px) saturate(1.18); backdrop-filter:blur(22px) saturate(1.18);
+  transition:background-color 260ms ease, border-color 260ms ease;
+}
+html.glass .plist .pcard.open{background:rgba(255,255,255,.12)}
+html.glass.light .plist .pcard.open{background:rgba(255,255,255,.50)}
+html.glass .plist .prow{gap:10px; align-items:center}
+html.glass .plist .pbadge{width:28px; height:28px; flex:0 0 28px; border-radius:9px; margin-top:0; box-shadow:none}
+html.glass .plist .pbadge svg{width:14px; height:14px}
+html.glass .plist .ptxt{min-width:0}
+html.glass .plist .ptitle{color:var(--g_text)}
+html.glass .plist .ptitle span{color:var(--g_text)}
+html.glass .plist .pabs{color:var(--g_sub)}
+html.glass .plist .pmeta{color:var(--g_ter)}
+html.glass .plist .pmember{background:var(--g_warn); color:#fff}
+
+/* 右侧动作列：上收藏星（22px）+ 下「改」19px 铅笔（命中区 36×36） */
+html.glass .plist .pacts{display:flex; flex-direction:column; align-items:center; width:36px; flex:0 0 36px; gap:0}
+html.glass .plist .pacts .pstar{
+  width:36px; height:28px; flex:0 0 auto; padding:0; display:flex; align-items:center; justify-content:center;
+  border:0; background:transparent; cursor:pointer; color:var(--g_ter);
+  -webkit-tap-highlight-color:transparent;
+}
+html.glass .plist .pacts .pstar.on{color:var(--g_star)}
+html.glass .plist .pacts .pstar svg{width:22px; height:22px; display:block}
+html.glass .plist .pacts .pstar svg path{stroke:currentColor; fill:none}
+html.glass .plist .pacts .pstar.on svg path{stroke:currentColor; fill:currentColor}
+html.glass .plist .pacts .pstar:active{transform:scale(.88)}
+html.glass .plist .pedit{
+  width:36px; height:36px; flex:0 0 36px; padding:0; border:0; border-radius:10px; background:transparent;
+  display:flex; align-items:center; justify-content:center; color:var(--g_sub); cursor:pointer; font-family:inherit;
+  -webkit-tap-highlight-color:transparent;
+}
+html.glass .plist .pedit svg{width:19px; height:19px; display:block}
+html.glass .plist .pedit:hover{background:var(--g_ctl)}
+html.glass .plist .pedit:active{opacity:.62}
+
+/* 多选：右侧整列换 28px 勾选圆（隐藏星/铅笔）；卡片描边常宽 2px（未选透明 / 选中主色，只换颜色不抖） */
+html.glass .plist .psel{
+  width:28px; height:28px; flex:0 0 28px; border-radius:14px; display:flex; align-items:center; justify-content:center;
+  border:1.5px solid rgba(255,255,255,.42); background:rgba(255,255,255,.10); color:var(--on_primary);
+  box-sizing:border-box; pointer-events:none; margin-left:2px;
+}
+html.glass .plist .psel.on{background:var(--primary); border-color:var(--primary); color:var(--on_primary)}
+html.glass .plist .psel svg{display:block; width:15px; height:15px}
+html.glass.light .plist .psel{border-color:rgba(24,36,49,.30); background:transparent}
+html.glass.light .plist .psel.on{background:var(--primary); border-color:var(--primary); color:var(--on_primary)}
+html.glass .libwrap.selmode .plist .pcard{border:2px solid transparent; cursor:pointer}
+html.glass .libwrap.selmode .plist .pcard.onsel{border-color:var(--primary)}
+
+/* 展开区（Prompt 卡常驻 DOM；收起态由 JS/CSS 归零：max-height 0 / opacity 0 / visibility hidden） */
+html.glass .plist .pcard .pexp{
+  margin-top:0; padding-left:38px; padding-right:2px;
+  max-height:0; opacity:0; overflow:hidden; visibility:hidden; pointer-events:none;
+  transform:translateY(-8px); will-change:max-height, opacity;
+}
+html.glass .plist .pcard.open .pexp{visibility:visible; pointer-events:auto}
+html.glass .plist .pvrow span{color:var(--g_sub)}
+html.glass .plist .pvrow input{
+  background:var(--g_ctl); color:var(--g_text); border:0; box-shadow:none; font-family:inherit;
+  font-size:13px; border-radius:9px; height:34px; padding:0 10px;
+}
+html.glass.light .plist .pvrow input{background:rgba(255,255,255,.55)}
+html.glass .plist .pvrow input::placeholder{color:var(--g_ter)}
+html.glass .plist .pvrow input:focus{box-shadow:inset 0 0 0 1.5px var(--primary)}
+html.glass .plist .pbtns{display:flex; gap:8px; margin-top:10px}
+html.glass .plist .pb{
+  height:36px; border:0; border-radius:18px; padding:0 16px; cursor:pointer; font-family:inherit;
+  font-size:13px; font-weight:500; background:var(--g_ctl); color:var(--primary);
+}
+html.glass .plist .pb.main{flex:1; background:var(--primary); color:var(--on_primary); font-size:13.5px; font-weight:600}
+html.glass .plist .pb:active{opacity:.78}
+
+/* 空态（深/浅可读） */
+html.glass .libwrap .empty .e1{color:var(--g_sub); font-size:calc(18px / var(--tz,1)); font-weight:700}
+html.glass .libwrap .empty .e2{color:var(--g_ter); font-size:calc(14px / var(--tz,1)); margin-top:6px}
+
+/* ══════════ 工具菜单 / 多选返回等沿用 my_lib.css + my_theme.css；这里只把深色菜单贴齐 token ══════════ */
+html.glass .mask.toolsmask{background:transparent}
+html.glass .tmenu{background:rgba(22,30,44,.92); border:0; box-shadow:0 16px 38px rgba(0,0,0,.42)}
+html.glass .tmitem{color:var(--g_text); font-size:calc(16px / var(--tz,1)); font-weight:600}
+html.glass .tmitem:hover{background:var(--g_ctl)}
+html.glass .tmdiv{background:var(--g_line)}
+
+/* ══════════ 窄屏（≤380）：页头/页签/卡片别挤爆 ══════════ */
+@media (max-width:380px){
+  /* 360 宽：四钮仍保 44×44（契约）；只收页边距与页签内边距，页签可横滑（Skill 露出半截 + 右侧渐隐，同手机） */
+  .libhead2{padding-left:14px; padding-right:14px}
+  .libhead2 .lh-top{gap:8px}
+  .libwrap .page.libpage{padding-left:14px; padding-right:14px}
+  .selhead{padding-left:14px; padding-right:14px; gap:10px}
+  .selshare{padding:8px 16px}
+  html.glass .libwrap .search.lib-search{margin-top:12px; padding:0 12px 0 16px}
+  .libtabs{padding-left:10px; padding-right:10px}
+}

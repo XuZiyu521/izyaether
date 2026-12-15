@@ -850,7 +850,8 @@
 "imp.link.ok": "已读取 {0} 字，已放进下方「原文」",
 "imp.link.bad": "链接格式不对，请粘贴完整的 http(s) 链接",
 "imp.link.fail": "读取失败，请检查链接或网络",
-"imp.link.from": "来源：{0}；导入后可在详情里检查更新"
+"imp.link.from": "来源：{0}；导入后可在详情里检查更新",
+"web.friends.note": "网页版不连服务器，好友与群组请在 App 内使用；也可以用组包文件互传"
 },
 "zh-TW": {
 "common.cancel": "取消",
@@ -1703,7 +1704,8 @@
 "imp.link.ok": "已讀取 {0} 字，已放進下方「原文」",
 "imp.link.bad": "連結格式不對，請貼上完整的 http(s) 連結",
 "imp.link.fail": "讀取失敗，請檢查連結或網路",
-"imp.link.from": "來源：{0}；匯入後可在詳情裡檢查更新"
+"imp.link.from": "來源：{0}；匯入後可在詳情裡檢查更新",
+"web.friends.note": "網頁版不連伺服器，好友與群組請在 App 內使用；也可以用組包檔案互傳"
 },
 "en-US": {
 "common.cancel": "Cancel",
@@ -2556,7 +2558,8 @@
 "imp.link.ok": "Read {0} chars, added to Source below",
 "imp.link.bad": "Invalid link; paste a full http(s) link",
 "imp.link.fail": "Could not read; check the link or network",
-"imp.link.from": "Source: {0}; you can check updates on the Details page after importing"
+"imp.link.from": "Source: {0}; you can check updates on the Details page after importing",
+"web.friends.note": "The web version has no server; use Friends & Groups in the app. You can also share with pack files."
 },
 "ja-JP": {
 "common.cancel": "キャンセル",
@@ -3409,7 +3412,8 @@
 "imp.link.ok": "{0} 文字を読み取り、下の「原文」に入れました",
 "imp.link.bad": "リンクの形式が正しくありません。完全な http(s) リンクを貼り付けてください",
 "imp.link.fail": "読み込めませんでした。リンクまたはネットワークを確認してください",
-"imp.link.from": "出典：{0}；インポート後、詳細ページで更新を確認できます"
+"imp.link.from": "出典：{0}；インポート後、詳細ページで更新を確認できます",
+"web.friends.note": "Web 版はサーバーに接続しません。友達とグループはアプリ内で。パックファイルでの受け渡しも可能です。"
 },
 "ko-KR": {
 "common.cancel": "취소",
@@ -4262,7 +4266,8 @@
 "imp.link.ok": "{0}자 읽어서 아래 「원문」에 넣었어요",
 "imp.link.bad": "링크 형식이 올바르지 않아요. 전체 http(s) 링크를 붙여넣어 주세요",
 "imp.link.fail": "읽지 못했어요. 링크나 네트워크를 확인해 주세요",
-"imp.link.from": "출처: {0}; 가져온 뒤 상세 페이지에서 업데이트를 확인할 수 있어요"
+"imp.link.from": "출처: {0}; 가져온 뒤 상세 페이지에서 업데이트를 확인할 수 있어요",
+"web.friends.note": "웹 버전은 서버에 연결하지 않습니다. 친구와 그룹은 앱에서 사용하세요. 팩 파일로도 주고받을 수 있습니다."
 },
 "de-DE": {
 "common.cancel": "Abbrechen",
@@ -5115,7 +5120,8 @@
 "imp.link.ok": "{0} Zeichen gelesen, unten in Quelle eingefügt",
 "imp.link.bad": "Ungültiger Link; bitte einen vollständigen http(s)-Link einfügen",
 "imp.link.fail": "Lesen fehlgeschlagen; prüfe Link oder Netzwerk",
-"imp.link.from": "Quelle: {0}; nach dem Import kannst du auf der Detailseite Updates prüfen"
+"imp.link.from": "Quelle: {0}; nach dem Import kannst du auf der Detailseite Updates prüfen",
+"web.friends.note": "Die Webversion hat keinen Server; Freunde & Gruppen nutzt du in der App. Alternativ gehen Paketdateien."
 },
 "es-ES": {
 "common.cancel": "Cancelar",
@@ -5968,7 +5974,8 @@
 "imp.link.ok": "Leídos {0} caracteres, añadido a Original abajo",
 "imp.link.bad": "Enlace no válido; pega un enlace http(s) completo",
 "imp.link.fail": "No se pudo leer; revisa el enlace o la red",
-"imp.link.from": "Fuente: {0}; tras importar puedes buscar novedades en la página de detalles"
+"imp.link.from": "Fuente: {0}; tras importar puedes buscar novedades en la página de detalles",
+"web.friends.note": "La versión web no tiene servidor; usa Amigos y grupos en la app. También puedes compartir con archivos de paquete."
 },
 "fr-FR": {
 "common.cancel": "Annuler",
@@ -6821,7 +6828,8 @@
 "imp.link.ok": "{0} caractères lus, ajoutés dans Source ci-dessous",
 "imp.link.bad": "Lien invalide ; collez un lien http(s) complet",
 "imp.link.fail": "Lecture impossible ; vérifiez le lien ou le réseau",
-"imp.link.from": "Source : {0} ; après import, vous pouvez vérifier les mises à jour sur la page Détails"
+"imp.link.from": "Source : {0} ; après import, vous pouvez vérifier les mises à jour sur la page Détails",
+"web.friends.note": "La version web n'a pas de serveur ; utilisez Amis et groupes dans l'app. Vous pouvez aussi échanger des fichiers de pack."
 },
 "ru-RU": {
 "common.cancel": "Отмена",
@@ -7674,6 +7682,7 @@
 "imp.link.ok": "Прочитано {0} символов, добавлено в «Исходный текст» ниже",
 "imp.link.bad": "Неверный формат ссылки; вставьте полную ссылку http(s)",
 "imp.link.fail": "Не удалось прочитать; проверьте ссылку или сеть",
-"imp.link.from": "Источник: {0}; после импорта можно проверить обновления в разделе «Подробнее»"
+"imp.link.from": "Источник: {0}; после импорта можно проверить обновления в разделе «Подробнее»",
+"web.friends.note": "Веб-версия не подключается к серверу; «Друзья и группы» — в приложении. Можно обмениваться файлами-пакетами."
 }
 }

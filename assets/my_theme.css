@@ -1,0 +1,249 @@
+/* ══════════════════════════════════════════════════════════════════════
+   izyAether Web · 外观 / 外壳（websync2 2026-12-14）
+   职责：契约 §2 共享 token、深/浅主题根 class、整页背景 #glassbg、
+         侧栏、底部 Dock（手机当前）、通用玻璃控件 / 弹层 / 输入浅色基础。
+   范围：只写外壳 + 通用控件；旧页面逐页浅色可读性交 my_light.css；
+         库页/我的/额度/比价/对比 新版页面由各自 owner 用 --g_* token。
+   加载顺序：app.css → glass.css → my_theme.css → my_light.css → …
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── 共享 token（契约 §2；名字不可改） ─────────────────────────────── */
+html.glass{
+  --g_text:#fff; --g_sub:rgba(255,255,255,.68); --g_ter:rgba(255,255,255,.50);
+  --g_card:rgba(255,255,255,.17); --g_card2:rgba(255,255,255,.35); --g_ctl:rgba(255,255,255,.12);
+  --g_line:rgba(255,255,255,.10); --g_primary:#4E8CFF; --g_on_primary:#fff; --g_blue:#4E8CFF;
+  --g_star:#FFD666; --g_warn:#FF8A7A; --g_ok:#7FE0C8; --g_ink:#0B1220; --g_shadow:rgba(0,0,0,.35); --g_rim:rgba(255,255,255,.28);
+  /* Dock（手机当前相册式玻璃：同一套深浅；选中蓝/未选白；无白块无蓝圆） */
+  --g_dock_sel:#4E8CFF; --g_dock_fg:rgba(255,255,255,.95);
+  --g_dock_tint:rgba(136,136,136,.35); --g_dock_edge:rgba(255,255,255,.40);
+  --g_dock_shadow:rgba(0,0,0,.40); --g_dock_sheen:rgba(255,255,255,.42); --g_dock_lbl:rgba(0,0,0,.32);
+  color-scheme:dark;
+}
+html.glass.light{
+  --g_text:#182431; --g_sub:rgba(24,36,49,.68); --g_ter:rgba(24,36,49,.50);
+  --g_card:rgba(255,255,255,.35); --g_card2:rgba(255,255,255,.55); --g_ctl:rgba(255,255,255,.28);
+  --g_line:rgba(24,36,49,.10); --g_primary:#0A59F7; --g_on_primary:#fff; --g_blue:#0A59F7;
+  --g_star:#D99A00; --g_warn:#D93025; --g_ok:#0F9B8E; --g_ink:#182431; --g_shadow:rgba(24,36,49,.16); --g_rim:rgba(255,255,255,.75);
+  /* 同时覆盖 glass.css 旧变量集（my_edit/my_detail/my_aux/my_lib 等直接读旧变量，自动随浅色变） */
+  --app_bg:transparent;
+  --card:rgba(255,255,255,.35); --ctl:rgba(255,255,255,.25);
+  --primary:#0A59F7; --on_primary:#fff; --purple:#0A59F7; --ok:#0F9B8E; --warn:#D93025; --star:#D99A00;
+  --text_main:#182431; --text_sub:rgba(24,36,49,.68); --text_ter:rgba(24,36,49,.50);
+  --line:rgba(24,36,49,.10); --fill_bg:rgba(24,36,49,.06); --blue_bg:rgba(10,89,247,.12);
+  --green_bg:rgba(15,155,142,.14); --purple_bg:rgba(10,89,247,.10);
+  --amber:#D99A00; --amber_bg:rgba(217,154,0,.14);
+  --pbtrack:rgba(24,36,49,.12); --pbchip:rgba(24,36,49,.08); --pbon:#0A59F7; --pbonfg:#fff;
+  --bgrgb:241,243,245;
+  /* Dock：手机当前（rim_final 2026-12-14 06:38 实测）：浅色也是白图标/白字 + 蓝选中 #4E8CFF，
+     烟熏 35% 中灰玻璃 + 70% 白亮边；仅边缘/投影随浅色变亮。 */
+  --g_dock_sel:#4E8CFF; --g_dock_fg:rgba(255,255,255,.95);
+  --g_dock_tint:rgba(136,136,136,.35); --g_dock_edge:rgba(255,255,255,.70);
+  --g_dock_shadow:rgba(24,36,49,.16); --g_dock_sheen:rgba(255,255,255,.45); --g_dock_lbl:rgba(0,0,0,.38);
+  color-scheme:light;
+}
+
+/* ── 根底：深色沿用 #07111D；浅色中性浅底（图片加载前/边缘兜底） ── */
+html.glass{background:#07111D}
+html.glass.light{background:#EEF1F6}
+html.glass body{background:#07111D; color:#fff}
+html.glass.light body{background:#EEF1F6; color:var(--g_text)}
+
+/* ── 整页背景 #glassbg ─────────────────────────────────────────────
+   深色：当前封面（cover_N / 自定义照片）+ 按亮度压暗（--s0/1/2 由 measureTone 写入，glass.css 原有规则）。
+   浅色：当前封面换成 cover_light_N（自定义照片用原图）+ 白柔化 veil（数值对齐手机 GlassBackdrop.ets）：
+        内置粉彩封面：0% → 5%@35% → 15%@70% → 30%@100%；
+        自定义照片：78% → 82%@30% → 86%@60% → 90%@100%（重白柔化，保证墨字可读）。 */
+#glassbg{background:#07111D}
+html.glass.light #glassbg{background:#EEF1F6}
+html.glass.light #glassbg i{
+  background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.05) 35%,rgba(255,255,255,.15) 70%,rgba(255,255,255,.30) 100%);
+}
+html.glass.light #glassbg.veil-custom i{
+  background:linear-gradient(180deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.82) 30%,rgba(255,255,255,.86) 60%,rgba(255,255,255,.90) 100%);
+}
+
+/* ══════════ 侧栏（桌面宽屏；跟随深浅，点击保留） ══════════ */
+html.glass #side{background:rgba(255,255,255,.06); -webkit-backdrop-filter:var(--glass_blur); backdrop-filter:var(--glass_blur);
+  border-right:1px solid rgba(255,255,255,.08)}
+html.glass .navbtn{color:rgba(255,255,255,.72)}
+html.glass .navbtn:hover{background:rgba(255,255,255,.08)}
+html.glass .navbtn.on{background:rgba(255,255,255,.16); color:#fff; font-weight:600}
+html.glass .brand .bi,html.glass .brand .bz{color:#fff}
+html.glass .side-foot{border-top-color:rgba(255,255,255,.10)}
+html.glass #langPick{background:rgba(255,255,255,.10); color:#fff; border:0}
+html.glass .ver{color:rgba(255,255,255,.45)}
+/* 侧栏 / Dock 图标：白色 PNG 当 alpha 遮罩，颜色跟 currentColor（选中蓝 / 未选白·墨）。
+   遮罩源用 CSS 类给 --ic（url 相对本文件解析 → img/ic_tab_*_w.png），本地与子路径部署都正确。 */
+.ic-library{--ic:url(img/ic_tab_library_w.png)}
+.ic-gauge{--ic:url(img/ic_tab_gauge_w.png)}
+.ic-price{--ic:url(img/ic_tab_price_w.png)}
+.ic-mine{--ic:url(img/ic_tab_mine_w.png)}
+.navbtn .nic{width:22px; height:22px; flex:0 0 22px; display:block; background:currentColor;
+  -webkit-mask:var(--ic) center/contain no-repeat; mask:var(--ic) center/contain no-repeat}
+html.glass.light #side{background:rgba(255,255,255,.42); -webkit-backdrop-filter:blur(24px) saturate(1.18); backdrop-filter:blur(24px) saturate(1.18);
+  border-right:1px solid rgba(24,36,49,.10)}
+html.glass.light .navbtn{color:rgba(24,36,49,.68)}
+html.glass.light .navbtn:hover{background:rgba(24,36,49,.06)}
+html.glass.light .navbtn.on{background:rgba(10,89,247,.12); color:#0A59F7; font-weight:600}
+html.glass.light .brand .bi{color:#0A59F7}
+html.glass.light .brand .bz{color:#182431}
+html.glass.light .side-foot{border-top-color:rgba(24,36,49,.10)}
+html.glass.light #langPick{background:rgba(255,255,255,.42); color:#182431; border:1px solid rgba(24,36,49,.10)}
+html.glass.light .ver{color:rgba(24,36,49,.45)}
+
+/* ══════════ 底部 Dock（手机当前：玻璃药丸 3 项 252×56 + 独立「我的」圆 62） ══════════
+   配方（对齐手机 Index.ets dockGlass / 2026-12-14 06:38 截图）：
+     · 单层玻璃：backdrop blur 8px + saturate 1.25 + 35% 中灰烟熏 rgba(136,136,136,.35)；
+     · 顶部镜面高光（180° 白 45%→15%@18%→0@50%）+ 顶部 2px 亮弧；
+     · 四边同宽 1px 亮边（深 40% 白 / 浅 70% 白）+ 柔影（深黑 40% / 浅墨 16%）；
+     · 选中 = 蓝图标 + 蓝字（#4E8CFF，深浅同一套）；未选 = 白图标 + 白字（text-shadow 保可读）；
+     · 无白块、无蓝圆底（旧 .ib .bg / .orb .circle 节点已从 buildChrome 移除，样式兜底隐藏）。
+     · 宽屏（≥861px）沿用原规则只留侧栏（.dockrow 隐藏）。
+   六边形尺寸（252 / 62 / 间距 12 / 内边 12）仍由 app.css 提供，这里只换材质、图标与选中语言。 */
+html.glass .pill,html.glass .orb{
+  position:relative;
+  background:
+    linear-gradient(180deg,var(--g_dock_sheen) 0%,rgba(255,255,255,.15) 18%,rgba(255,255,255,0) 50%),
+    var(--g_dock_tint);
+  -webkit-backdrop-filter:blur(8px) saturate(1.25);
+  backdrop-filter:blur(8px) saturate(1.25);
+  border:1px solid var(--g_dock_edge);
+  box-shadow:0 8px 24px var(--g_dock_shadow);
+  color:var(--g_dock_fg);
+}
+html.glass .pill{overflow:hidden}
+html.glass .orb{overflow:hidden; padding:0; font-family:inherit; -webkit-appearance:none; appearance:none}
+/* 顶部镜面亮弧（手机：药丸 44% 宽 @x26，圆 40% 宽 @x13，y2 高 2） */
+html.glass .pill::before,html.glass .orb::before{
+  content:''; position:absolute; left:26px; top:2px; width:44%; height:2px; border-radius:1px; pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.40) 35%,rgba(255,255,255,.70) 60%,rgba(255,255,255,0) 100%);
+}
+html.glass .orb::before{left:13px; width:40%}
+/* 旧选中底块/蓝圆：不再渲染（CSS 兜底） */
+html.glass .pill .ib .bg,html.glass .orb .circle{display:none}
+/* 图标：白色 PNG 当 alpha 遮罩，颜色跟 currentColor（选中蓝 / 未选白） */
+html.glass .pill .ic,html.glass .orb .ic{
+  display:block; width:26px; height:26px; background:currentColor;
+  -webkit-mask:var(--ic) center/contain no-repeat; mask:var(--ic) center/contain no-repeat;
+}
+html.glass .pill .it{color:var(--g_dock_fg)}
+html.glass .pill .it.on,html.glass .orb.on{color:var(--g_dock_sel)}
+html.glass .pill .lb,html.glass .orb .lb{
+  color:currentColor; text-shadow:0 1px 6px var(--g_dock_lbl);
+  font-size:calc(11.5px / var(--tz,1)); font-weight:500;
+  max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;   /* 长语种（ru/de 等）不换行不撑出药丸 */
+}
+html.glass .orb .lb{font-size:calc(11px / var(--tz,1))}
+/* 选中蓝字：与 glass.css 旧规则同权重、加载更晚 → 覆盖旧的 .pill .it.on .lb{color:#fff} / .orb.on .lb{color:#0B1220} */
+html.glass .pill .it.on .lb,html.glass .orb.on .lb{color:var(--g_dock_sel); font-weight:700}
+html.glass .orb.on .lb{font-weight:600}
+/* 跟手光团保留（手机按压时里的柔白光；浅色下略降，避免把字洗掉） */
+html.glass .dockblob{background:radial-gradient(circle closest-side,rgba(255,255,255,.30) 0,rgba(255,255,255,.14) 45%,rgba(255,255,255,0) 100%)}
+html.glass.light .dockblob{background:radial-gradient(circle closest-side,rgba(255,255,255,.34) 0,rgba(255,255,255,.16) 45%,rgba(255,255,255,0) 100%)}
+/* 旧 .pill img / .orb img 滤镜规则不命中新 DOM（.ic 用遮罩），若其它地方还留 img 也统一为无滤镜白 */
+html.glass .pill img,html.glass .orb img{filter:brightness(0) invert(1); opacity:.95}
+
+/* ══════════ 通用浅色基础（深色保持 glass.css 原样） ══════════ */
+/* 1) 卡片/面板：35% 白玻璃 + 亮边 + 柔影（旧页面与 --card 吃同一套；新页面用自己的 --g_* 类） */
+html.glass.light .card,
+html.glass.light .setcard,
+html.glass.light .plist .pcard,
+html.glass.light .secrow,
+html.glass.light .dsrc,
+html.glass.light .mstat,
+html.glass.light .cmpentry,
+html.glass.light .cmpbar,
+html.glass.light .gpanel{
+  background:rgba(255,255,255,.35);
+  -webkit-backdrop-filter:blur(24px) saturate(1.18); backdrop-filter:blur(24px) saturate(1.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92), inset 0 0 0 1px rgba(255,255,255,.42), inset 0 -1px 0 rgba(24,36,49,.08),
+             0 8px 24px rgba(24,36,49,.10), 0 1px 2px rgba(24,36,49,.05);
+}
+html.glass.light .plist .pcard.open{background:rgba(255,255,255,.50)}
+/* 2) 输入 / 按钮 / 胶囊 / 开关 */
+html.glass.light input,html.glass.light select,html.glass.light textarea{background:var(--ctl); color:#182431; border:0}
+html.glass.light input::placeholder,html.glass.light textarea::placeholder{color:rgba(24,36,49,.45)}
+html.glass.light input:focus,html.glass.light textarea:focus{box-shadow:inset 0 0 0 1.5px rgba(10,89,247,.55)}
+html.glass.light .btn{background:var(--ctl); color:#182431}
+html.glass.light .btn.primary{background:#0A59F7; color:#fff}
+html.glass.light .chip{background:var(--ctl); color:rgba(24,36,49,.72)}
+html.glass.light .chip.on{background:#0A59F7; color:#fff}
+html.glass.light .cchip{background:transparent; color:rgba(24,36,49,.68)}
+html.glass.light .cchip.on,html.glass.light .cnchip.on{background:#0A59F7; color:#fff}
+html.glass.light .cnchip{background:var(--g_card); color:var(--g_sub)}
+html.glass.light .rdiv{background:rgba(24,36,49,.10)}
+html.glass.light .tsw,html.glass.light .qswitch{background:rgba(24,36,49,.22)}
+html.glass.light .tsw.on,html.glass.light .qswitch.on{background:#0A59F7}
+html.glass.light .tsw i,html.glass.light .qswitch i{background:#fff}
+html.glass.light .tsw.on i,html.glass.light .qswitch.on i{background:#fff}
+/* 3) 通用 SVG 硬编码色（深色在 glass.css 里统一转白；浅色转墨/蓝/星） */
+html.glass.light svg[stroke="#182431"]{stroke:#182431}
+html.glass.light svg[stroke="#667788"]{stroke:rgba(24,36,49,.68)}
+html.glass.light svg[stroke="#0A59F7"]{stroke:#0A59F7}
+html.glass.light svg[stroke="#98A1A9"]{stroke:rgba(24,36,49,.50)}
+html.glass.light svg[fill="#0A59F7"]{fill:#0A59F7}
+/* 4) 页头 / 标题 / 封面标题（浅色墨字） */
+html.glass.light .subtop-t,html.glass.light .bighead-t,html.glass.light .sectitle span,
+html.glass.light .grouptitle,html.glass.light .empty .e1,html.glass.light .rt-txt b{color:#182431}
+html.glass.light .bighead-s,html.glass.light .empty .e2,html.glass.light .rt-txt i{color:rgba(24,36,49,.62)}
+html.glass.light .topbar-act{color:#182431; background:rgba(255,255,255,.42); border:1px solid rgba(255,255,255,.7);
+  -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px)}
+html.glass.light .topbar-act.warn{color:#D93025}
+html.glass.light .cover h1,html.glass.light .cover .sub,html.glass.light .libcover h1{color:#182431}
+html.glass.light .cover .sub{color:rgba(24,36,49,.68)}
+html.glass.light .libquota{color:rgba(24,36,49,.50)}
+/* 5) 通用玻璃圆钮（44）：库页页头 4 钮 / 二级页返回 / 工具钮 —— 35% 白玻璃 + 亮边 + 墨图标 */
+html.glass.light .gbtn,html.glass.light .tb-back,html.glass.light .tb-round,html.glass.light .tb-40{
+  background:rgba(255,255,255,.42);
+  -webkit-backdrop-filter:blur(22px) saturate(1.18); backdrop-filter:blur(22px) saturate(1.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92), inset 0 0 0 1px rgba(255,255,255,.55), 0 4px 14px rgba(24,36,49,.10);
+  color:#182431;
+}
+html.glass.light .gbtn svg *,html.glass.light .gbtn svg{stroke:#182431}
+html.glass.light .tb-back svg,html.glass.light .tb-round svg,html.glass.light .tb-40 svg{stroke:#182431}
+html.glass.light .gbtn.on svg *,html.glass.light .gbtn.on svg{stroke:#D99A00}
+html.glass.light .gbtn.on svg path{fill:#D99A00}
+/* 6) 搜索条（通用 + 库页）：35% 白玻璃 + 1.5px 墨线 + 墨图标/墨字 */
+html.glass.light .search,html.glass.light .libwrap .search.lib-search{
+  background:rgba(255,255,255,.42);
+  border:1.5px solid rgba(24,36,49,.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 4px 14px rgba(24,36,49,.06);
+  -webkit-backdrop-filter:blur(22px) saturate(1.15); backdrop-filter:blur(22px) saturate(1.15);
+}
+html.glass.light .search svg{stroke:rgba(24,36,49,.68)}
+html.glass.light .search input{background:transparent; color:#182431; box-shadow:none}
+html.glass.light .search input::placeholder{color:rgba(24,36,49,.45)}
+/* 7) 多选专用页头（旧 my_lib.css 写死白字/白玻璃；浅色转墨） */
+html.glass.light .selback{background:rgba(255,255,255,.42); border:1px solid rgba(255,255,255,.62);
+  -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px)}
+html.glass.light .selback svg{stroke:#182431}
+html.glass.light .selttl b{color:#182431}
+html.glass.light .selttl i{color:rgba(24,36,49,.68)}
+/* 8) 弹层 / 遮罩 / Toast（契约：浅色 sheet 用全不透明实色底，防透字） */
+html.glass.light .mask{background:rgba(24,36,49,.32)}
+html.glass.light .sheet{background:#FFFFFF; box-shadow:0 -10px 34px rgba(24,36,49,.18)}
+html.glass.light .toast{background:rgba(24,36,49,.92); color:#fff}
+/* Toast 深浅通用：长提示（备份/恢复等多行文案）不横向溢出屏幕、保持可见（lead 2026-12-14 补）。
+   注：.toast 是 left:50% 的 fixed 元素，默认 shrink-to-fit 可用宽只有 50vw（长文被挤成细高条）→
+   用 width:max-content + max-width:calc(100vw - 40px)，先按最长行取宽、超宽再在 350 内换行。 */
+html.glass .toast{width:max-content; max-width:calc(100vw - 40px); white-space:pre-line; text-align:center; line-height:1.5; overflow-wrap:anywhere; box-sizing:border-box}
+html.glass.light .tmenu{background:#fff; border:1px solid rgba(24,36,49,.08); box-shadow:0 16px 38px rgba(24,36,49,.18)}
+html.glass.light .tmitem{color:#182431}
+html.glass.light .tmitem:hover{background:rgba(24,36,49,.06)}
+html.glass.light .tmdiv{background:rgba(24,36,49,.10)}
+/* 9) 我的页基础（新版由 web-mine 重写；旧结构兜底墨色） */
+html.glass.light .pname{color:#182431}
+html.glass.light .prow2 .psub,html.glass.light .pextra{color:rgba(24,36,49,.62)}
+html.glass.light .setrow{color:#182431}
+html.glass.light .setrow .val{color:rgba(24,36,49,.62)}
+html.glass.light .apt{color:#182431}
+html.glass.light .dcol b{color:#182431}
+html.glass.light .dcol i{color:rgba(24,36,49,.58)}
+html.glass.light .ab1{color:#182431}
+html.glass.light .ab2{color:rgba(24,36,49,.66)}
+html.glass.light .aboutcard .ablinks a{color:#0A59F7}
+html.glass.light .apchip{background:rgba(255,255,255,.42); color:rgba(24,36,49,.72)}
+html.glass.light .apchip.on{background:#0A59F7; color:#fff}
+
+/* 2026-12-14 v2：额度页已由 spendTop 渲染「圆环 + 会员 + 月消耗（含柱状）」；旧 viewQuota 的「余额合计/本月消耗」卡在玻璃下重复，隐藏（对齐手机 QuotaPage） */
+html.glass .qpage .qcard.sum{display:none !important}

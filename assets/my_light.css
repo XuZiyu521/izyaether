@@ -1,0 +1,631 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   izyAether Web · 浅色玻璃逐页覆盖（web-light，2026-12-14 / websync2 契约 §0.8·§1）
+   ──────────────────────────────────────────────────────────────────────────
+   只在 html.glass.light 下生效；不改深色（html.glass / html.glass.dark）任何规则。
+   依赖 web-theme 在 html.glass.light 里定义的 §2 token（--g_*）与旧变量浅色值：
+     --g_text/--g_sub/--g_ter/--g_card/--g_card2/--g_ctl/--g_line/--g_primary/
+     --g_on_primary/--g_blue/--g_star/--g_warn/--g_ok/--g_ink/--g_shadow/--g_rim
+   本文件不重定义 --g_* / 旧变量；只把「旧 glass.css / app.css / my_*.css 里写死的
+   #fff 白字、#0B1220 深字、白底块、深色弹层/渐变、深色菜单」按页换成浅色玻璃语言：
+     · 主字 --ml-text(#182431) · 副字 --ml-sub · 说明 --ml-ter
+     · 面板/卡片 --ml-card(35%白) · 次面板 --ml-card2(55%白) · 控件 --ml-ctl(28%白)
+     · 主按钮/选中/开关 = 主色蓝底白字；次按钮 = 玻璃底深字；星=--g_star；错=--g_warn；成=--g_ok
+   参考手机浅色截图：light_quota_v2 / light_price_v2 / light_compare_v5 / light_calc_v6 /
+     light_addkey_v2 / light_import_v2 / light_cat_v3 / light_trash_v2 / light_detail_v3 /
+     light_mine_scroll_v2 / rim_final_half / light_star_on。
+   归属：web-theme 已覆盖通用项（body/side/dock/input/btn/chip/tsw/返回钮/gbtn/search/
+         subtop-t/topbar-act 基础/empty/sheet/mask/toast/tmenu/card 等），本文件不重复；
+         新库页/Mine/比价/对比/额度新头部（web-lib2 / web-mine / web-bars）自己的浅色规则由
+         各自 owner 负责；本文件补全：
+           · 旧页面：calc / addkey / qdetail / vguide / manual / import(含链接导入弹层/来源行) /
+             cats / trash / profile / prefs / 旧弹层与菜单 / 详情与改造台旧标记
+           · my_edit / my_detail / my_aux 里写死白字/深底的浅色覆盖
+           · 额度页旧主体（app.js viewQuota 旧类；新头部/月消耗/预算归 web-bars）
+           · my_lib.css 残留（旧多选/工具菜单），新库页主体不抢
+   加载顺序：my_theme.css → my_light.css → my_lib/lib2/edit/detail/aux/mine/compare.css
+   ══════════════════════════════════════════════════════════════════════════ */
+
+html.glass.light{
+  /* 本地别名：全部指向 §2 token，带契约值兜底（web-theme 落地前后都成立） */
+  --ml-text: var(--g_text, #182431);
+  --ml-sub: var(--g_sub, rgba(24,36,49,.68));
+  --ml-ter: var(--g_ter, rgba(24,36,49,.50));
+  --ml-card: var(--g_card, rgba(255,255,255,.35));
+  --ml-card2: var(--g_card2, rgba(255,255,255,.55));
+  --ml-ctl: var(--g_ctl, rgba(255,255,255,.28));
+  --ml-line: var(--g_line, rgba(24,36,49,.10));
+  --ml-pri: var(--g_primary, #0A59F7);
+  --ml-onpri: var(--g_on_primary, #fff);
+  --ml-star: var(--g_star, #D99A00);
+  --ml-warn: var(--g_warn, #D93025);
+  --ml-ok: var(--g_ok, #0F9B8E);
+  --ml-ink: var(--g_ink, #182431);
+  --ml-rim: var(--g_rim, rgba(255,255,255,.75));
+  --ml-sh: var(--g_shadow, rgba(24,36,49,.16));
+  /* 浅色底上的辅助色（文字可读性优先，同色相加深；填充仍用 token） */
+  --ml-oktx: #0B7E75;
+  --ml-ambertx: #8F5F00;
+  --ml-fill: rgba(24,36,49,.06);
+  --ml-fill2: rgba(24,36,49,.10);
+  --ml-bluebg: rgba(10,89,247,.10);
+  --ml-greenbg: rgba(15,155,142,.14);
+  --ml-amberbg: rgba(217,154,0,.16);
+  --ml-redbg: rgba(217,48,37,.09);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   0. 旧页面通用补丁（web-theme 未覆盖 / 被旧 glass.css 更具体规则压住的部分）
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* 顶栏文字动作：主按钮=蓝底白字；详情/分类页文字动作=主色蓝（对齐手机浅色 light_detail_v3 / light_cat_v3） */
+html.glass.light .topbar-act.primary{background:var(--ml-pri); color:var(--ml-onpri); font-weight:600; border:0}
+html.glass.light .topbar-act.warn{color:var(--ml-warn)}
+html.glass.light .topbar-act.sub{color:var(--ml-text)}
+html.glass.light .subpage.detail .topbar-act:not(.warn),
+html.glass.light .subpage.cats .topbar-act:not(.primary):not(.warn){color:var(--ml-pri)}
+
+/* 旧表单控件（glass.css 写死 白字 / 白 placeholder / 白 focus 环） */
+html.glass.light .einput{background:var(--ml-ctl); color:var(--ml-text); border:0}
+html.glass.light .einput::placeholder{color:rgba(24,36,49,.45)}
+html.glass.light .einput:focus{box-shadow:inset 0 0 0 1.5px rgba(10,89,247,.55)}
+html.glass.light .einput.earea{background:var(--ml-ctl)}
+html.glass.light .einput.key{background:var(--ml-ctl)}
+
+/* 警示主按钮（确认框「删除/清空」用红底白字） */
+html.glass.light .btn.primary.warn{background:var(--ml-warn); color:#fff}
+
+/* 旧弹层变体：my_edit 的 .sheet.ed-sheet 深色底比 web-theme 的 .sheet 浅色底更具体（后加载也赢），
+   这里用更高优先级改回实白；其余 .sheet/.mask/.toast 由 web-theme 统一处理 */
+html.glass.light .sheet.ed-sheet{background:#FFFFFF; color:var(--ml-text); border:0;
+  box-shadow:0 -10px 34px rgba(24,36,49,.18)}
+html.glass.light .sheet.fill{background:#FFFFFF; color:var(--ml-text)}
+html.glass.light .sheet.upd{background:#FFFFFF; color:var(--ml-text)}
+html.glass.light .sheet.aux-link-sheet{background:#FFFFFF; color:var(--ml-text)}
+
+/* 旧浮层菜单（详情分享菜单 / 额度 Key 菜单）：白玻璃 + 墨字（对齐 web-theme 的 .tmenu） */
+html.glass.light .shmenu,
+html.glass.light .kmenu{background:#FFFFFF; border:1px solid rgba(24,36,49,.08); border-radius:16px;
+  box-shadow:0 16px 38px rgba(24,36,49,.18); -webkit-backdrop-filter:blur(30px); backdrop-filter:blur(30px)}
+html.glass.light .shmenu button,
+html.glass.light .kmenu button{color:var(--ml-text)}
+html.glass.light .shmenu button:hover,
+html.glass.light .kmenu button:hover{background:var(--ml-fill)}
+html.glass.light .kmenu button.del{color:var(--ml-warn)}
+
+/* 旧比价/额度里的小标签（新页面由 web-bars 自己写；旧类兜底） */
+html.glass.light .region.cn{color:var(--ml-oktx); background:var(--ml-greenbg)}
+html.glass.light .region.gl{color:var(--ml-ambertx); background:var(--ml-amberbg)}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   1. 库页旧标记 / my_lib.css 残留（新库页主体由 web-lib2 负责）
+   ══════════════════════════════════════════════════════════════════════════ */
+html.glass.light .libquota.full{color:var(--ml-warn)}
+/* 旧收藏星（新库页 .pacts .pstar 走 currentColor，由 my_lib2 覆盖；这里只兜旧标记/旧比价关注星） */
+html.glass.light .pstar svg path{stroke:rgba(24,36,49,.38)}
+html.glass.light .pstar.on svg path{stroke:var(--ml-star); fill:var(--ml-star)}
+html.glass.light .pstar.small svg path{stroke:rgba(24,36,49,.55)}
+html.glass.light .pmember{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .pb{background:var(--ml-ctl); color:var(--ml-text)}
+html.glass.light .pb.main{background:var(--ml-pri); color:var(--ml-onpri)}
+/* 旧库页「我的版」标/来源等（app.js 旧标记兜底；新库页用 --g_* 变量自动适配） */
+html.glass.light .psrc,
+html.glass.light .pvc{background:var(--ml-bluebg); color:var(--ml-pri)}
+html.glass.light .plist .pedit{color:var(--ml-sub)}
+html.glass.light .plist .pedit:hover{background:var(--ml-fill)}
+html.glass.light .plist .psel{border-color:rgba(24,36,49,.30); background:transparent}
+html.glass.light .plist .psel.on{background:var(--ml-pri); border-color:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .libwrap.selmode .plist .pcard.onsel{border-color:var(--ml-pri)}
+/* 多选专用页头（my_lib2 用 --g_* 自适配；旧 my_lib.css 写死白玻璃处兜底） */
+html.glass.light .selback{background:rgba(255,255,255,.42); border:1px solid rgba(255,255,255,.62)}
+html.glass.light .selback svg{stroke:var(--ml-text)}
+html.glass.light .selttl b{color:var(--ml-text)}
+html.glass.light .selttl i{color:var(--ml-sub)}
+html.glass.light .selshare{background:var(--ml-pri); color:var(--ml-onpri)}
+/* 滑杆 Tune 菜单遮罩：my_lib2 已透明；旧 my_lib.css 的透明遮罩会被 web-theme .mask 压过，兜一层 */
+html.glass.light .mask.toolsmask{background:transparent}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   2. Prompt 详情（my_detail + 旧 detail 标记；对照 light_detail_v3 / light_cat_v3）
+   ══════════════════════════════════════════════════════════════════════════ */
+html.glass.light .dtitle{color:var(--ml-text)}
+html.glass.light .dtype{background:var(--ml-ctl); color:var(--ml-text); font-weight:700}
+html.glass.light .dtype.skill{background:var(--ml-ink); color:#fff; box-shadow:none}
+html.glass.light .dmember{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .dmeta{color:var(--ml-sub)}
+html.glass.light .dtag{background:var(--ml-bluebg); color:var(--ml-pri)}
+html.glass.light .dsrc{background:var(--ml-card)}
+html.glass.light .dsrc-l{color:var(--ml-sub)}
+html.glass.light .dsrc-v{color:var(--ml-text)}
+html.glass.light .dsrc-open{background:var(--ml-ctl); color:var(--ml-pri)}
+html.glass.light .dsrc-open svg{stroke:var(--ml-pri)}
+
+/* 正文 Markdown */
+html.glass.light .dbody-card{background:var(--ml-card)}
+html.glass.light .md-h{color:var(--ml-text)}
+html.glass.light .md-p,
+html.glass.light .md-li{color:var(--ml-text)}
+html.glass.light .md-p b,
+html.glass.light .md-li b,
+html.glass.light .md-lb{color:var(--ml-text)}
+html.glass.light .md-li span{color:var(--ml-pri)}
+html.glass.light .md-quote{color:var(--ml-sub); border-left-color:var(--ml-pri)}
+html.glass.light .md-code{background:var(--ml-fill); color:var(--ml-text); border:1px solid var(--ml-line)}
+html.glass.light .md-ic{background:var(--ml-bluebg); color:var(--ml-pri)}
+html.glass.light .md-var,
+html.glass.light .md-li .md-var{background:var(--ml-bluebg); color:var(--ml-pri); font-weight:600}
+html.glass.light .md-stage{color:var(--ml-text)}
+
+/* 备注 / 变量 / 成本入口 / 删除 / 底部操作条 */
+html.glass.light .dnote-card,
+html.glass.light .dvars-card{background:var(--ml-card)}
+html.glass.light .dnote-l,
+html.glass.light .dvars-l{color:var(--ml-sub)}
+html.glass.light .dnote-v{color:var(--ml-text)}
+html.glass.light .dvar{background:var(--ml-bluebg); color:var(--ml-pri)}
+html.glass.light .dcost{background:var(--ml-bluebg)}
+html.glass.light .dcost span{color:var(--ml-pri)}
+html.glass.light .dcost svg{stroke:var(--ml-pri)}
+html.glass.light .ddel2{background:var(--ml-card); color:var(--ml-warn)}
+html.glass.light .dfoot{background:linear-gradient(180deg,rgba(250,248,246,0) 0%,rgba(250,248,246,.80) 55%,rgba(250,248,246,.94) 100%);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px)}
+html.glass.light .duse{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .duse.locked{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .dlocked-hint{color:var(--ml-sub)}
+
+/* 我的版 / 原版 / 改动对照 控制区（my_detail） */
+html.glass.light .dctl{background:var(--ml-card)}
+html.glass.light .dseg{background:var(--ml-fill)}
+html.glass.light .dseg-b{color:var(--ml-sub)}
+html.glass.light .dseg-b.on{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .dchip{background:var(--ml-amberbg); color:var(--ml-ambertx)}
+html.glass.light .dchip.on-diff{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .dchip.off{background:var(--ml-fill); color:var(--ml-ter)}
+html.glass.light .dpill{background:var(--ml-bluebg); color:var(--ml-pri)}
+html.glass.light .dpill.on-diff{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .dpill-warn{background:var(--ml-fill); color:var(--ml-warn)}
+html.glass.light .upd-check{background:var(--ml-ctl); color:var(--ml-pri)}
+html.glass.light .dorig-hint{background:var(--ml-ctl); color:var(--ml-sub)}
+html.glass.light .dorig-ttl{color:var(--ml-ter)}
+html.glass.light .dorig-ttl b{color:var(--ml-text)}
+html.glass.light .ddif-h,
+html.glass.light .ddif-ttl-l{color:var(--ml-sub)}
+html.glass.light .ddif-none{color:var(--ml-sub)}
+html.glass.light .ddif-orig{background:var(--ml-redbg)}
+html.glass.light .ddif-new{background:var(--ml-bluebg)}
+html.glass.light .ddif-lb{color:var(--ml-warn)}
+html.glass.light .ddif-new .ddif-lb{color:var(--ml-pri)}
+html.glass.light .ddif-tx{color:var(--ml-text)}
+html.glass.light .ddif-tx b{color:var(--ml-text)}
+
+/* 我的偏好行 */
+html.glass.light .dpref{background:var(--ml-card)}
+html.glass.light .dpref-t{color:var(--ml-text)}
+html.glass.light .dpref-sum{color:var(--ml-sub)}
+html.glass.light .dpref-go{background:var(--ml-ctl); color:var(--ml-pri)}
+html.glass.light .dpref-tag{background:var(--ml-bluebg); color:var(--ml-pri)}
+html.glass.light .dsub{background:var(--ml-card2); border:1px solid var(--ml-rim); color:var(--ml-text)}
+html.glass.light .dfoot-row .duse{background:var(--ml-pri); color:var(--ml-onpri)}
+
+/* 填变量弹层（detail + 旧 openFill） */
+html.glass.light .fill-t{color:var(--ml-text)}
+html.glass.light .fill-v{color:var(--ml-sub)}
+html.glass.light .fill-in{background:var(--ml-fill); color:var(--ml-text); border:1px solid transparent}
+html.glass.light .fill-in::placeholder{color:var(--ml-ter)}
+html.glass.light .fill-in:focus{border-color:var(--ml-pri)}
+html.glass.light .fill-b .btn{background:var(--ml-ctl); color:var(--ml-text)}
+html.glass.light .fill-b .btn.primary{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .fill-pref-t{color:var(--ml-text)}
+html.glass.light .fill-pref-s{color:var(--ml-pri)}
+html.glass.light .dprev-l{color:var(--ml-sub)}
+html.glass.light .dprev-box{background:var(--ml-fill)}
+html.glass.light .dprev-tx{color:var(--ml-text)}
+
+/* 上游更新弹层 */
+html.glass.light .upd-t{color:var(--ml-text)}
+html.glass.light .upd-sum{color:var(--ml-sub)}
+html.glass.light .upd-note.auto{color:var(--ml-pri)}
+html.glass.light .upd-note.keep{color:var(--ml-ambertx)}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   3. 改造台（my_edit + 旧 edit 标记；对照 light_detail_v3 / light_cat_v3）
+   ══════════════════════════════════════════════════════════════════════════ */
+html.glass.light .ed-top{background:rgba(250,248,246,.82); border-bottom:1px solid var(--ml-line);
+  -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px)}
+html.glass.light .ed-title{color:var(--ml-text)}
+html.glass.light .ed-tool{background:var(--ml-card); color:var(--ml-pri)}
+html.glass.light .ed-seg{background:var(--ml-fill)}
+html.glass.light .ed-seg-b{color:var(--ml-sub)}
+html.glass.light .ed-seg-b.on{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .ed-chip{background:var(--ml-fill); color:var(--ml-sub)}
+html.glass.light .ed-chip.has{background:var(--ml-amberbg); color:var(--ml-ambertx)}
+html.glass.light .ed-chip.on{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .ed-pill.diff{background:var(--ml-bluebg); color:var(--ml-pri)}
+html.glass.light .ed-pill.diff.on{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .ed-pill.restore{background:var(--ml-fill); color:var(--ml-warn)}
+html.glass.light .ed-varhint,
+html.glass.light .ed-varsnone,
+html.glass.light .ed-remember{color:var(--ml-sub)}
+html.glass.light .ed-card{background:var(--ml-card)}
+html.glass.light .ed-sec-t{color:var(--ml-text)}
+html.glass.light .ed-sec-h{color:var(--ml-sub)}
+html.glass.light .ed-mchip{background:var(--ml-bluebg); color:var(--ml-pri)}
+html.glass.light .ed-qchip{background:var(--ml-fill); color:var(--ml-sub)}
+html.glass.light .ed-qchip.on{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .ed-vars-t{color:var(--ml-oktx)}
+html.glass.light .ed-vchip{background:var(--ml-greenbg); color:var(--ml-oktx)}
+html.glass.light .ed-vin{background:var(--ml-ctl); color:var(--ml-text); border:0}
+html.glass.light .ed-vin::placeholder{color:var(--ml-ter)}
+html.glass.light .ed-vin:focus{box-shadow:inset 0 0 0 1.5px rgba(10,89,247,.55)}
+html.glass.light .ed-stage{background:var(--ml-fill)}
+html.glass.light .ed-stage-m{color:var(--ml-text)}
+html.glass.light .ed-sbtn{background:var(--ml-bluebg); color:var(--ml-pri)}
+html.glass.light .ed-sbtn.off{background:transparent; color:var(--ml-ter)}
+html.glass.light .ed-sbtn.del{background:var(--ml-redbg); color:var(--ml-warn)}
+html.glass.light .ed-addbtn{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .ed-prefs-t{color:var(--ml-text)}
+html.glass.light .ed-prefs-s{color:var(--ml-sub)}
+html.glass.light .ed-state{background:var(--ml-fill); color:var(--ml-sub)}
+html.glass.light .ed-state.on{background:var(--ml-greenbg); color:var(--ml-oktx)}
+html.glass.light .ed-link{color:var(--ml-pri)}
+
+/* 原版只读 / 对照视图 */
+html.glass.light .ed-orig-badge{background:var(--ml-fill); color:var(--ml-sub)}
+html.glass.light .ed-orig-src span{color:var(--ml-ter)}
+html.glass.light .ed-orig-src b{color:var(--ml-sub)}
+html.glass.light .ed-orig-t{color:var(--ml-text)}
+html.glass.light .ed-orig-card{background:var(--ml-card)}
+html.glass.light .ed-diff-head{color:var(--ml-text)}
+html.glass.light .ed-diff-empty{background:var(--ml-card); color:var(--ml-sub)}
+html.glass.light .ed-dlabel{color:var(--ml-sub)}
+html.glass.light .ed-dorig{background:var(--ml-redbg)}
+html.glass.light .ed-dmine{background:var(--ml-bluebg)}
+html.glass.light .ed-dorig .ed-dmode{color:var(--ml-warn)}
+html.glass.light .ed-dmine .ed-dmode{color:var(--ml-pri)}
+html.glass.light .ed-dtext{color:var(--ml-text)}
+
+/* 选区→变量 底部条 */
+html.glass.light .ed-varbar{background:linear-gradient(180deg,rgba(250,248,246,0) 0%,rgba(250,248,246,.92) 26%)}
+html.glass.light .ed-vb-in{background:rgba(255,255,255,.92); border:1px solid var(--ml-rim);
+  box-shadow:0 10px 28px rgba(24,36,49,.16); -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px)}
+html.glass.light .ed-vsel{color:var(--ml-sub)}
+html.glass.light .ed-vname{background:var(--ml-ctl); color:var(--ml-text)}
+html.glass.light .ed-vname::placeholder{color:var(--ml-ter)}
+html.glass.light .ed-vname:focus{box-shadow:inset 0 0 0 1.5px rgba(10,89,247,.55)}
+html.glass.light .ed-vok{background:var(--ml-pri) !important; color:var(--ml-onpri) !important}
+html.glass.light .ed-vno{background:var(--ml-ctl) !important; color:var(--ml-text) !important}
+
+/* 历史版本 / 预览弹层 */
+html.glass.light .ed-sheet-t{color:var(--ml-text)}
+html.glass.light .ed-x{background:var(--ml-fill)}
+html.glass.light .ed-x svg{stroke:var(--ml-text)}
+html.glass.light .ed-sheet-sub{color:var(--ml-sub)}
+html.glass.light .ed-hrow{background:var(--ml-fill)}
+html.glass.light .ed-h-time{color:var(--ml-sub)}
+html.glass.light .ed-h-orig{color:var(--ml-ter)}
+html.glass.light .ed-h-orig.on{color:var(--ml-ambertx)}
+html.glass.light .ed-hrestore{background:var(--ml-bluebg); color:var(--ml-pri)}
+html.glass.light .ed-h-cur{color:var(--ml-sub)}
+html.glass.light .ed-h-cur.same{color:var(--ml-oktx)}
+html.glass.light .ed-h-tap{color:var(--ml-ter)}
+html.glass.light .ed-h-sum{color:var(--ml-sub)}
+html.glass.light .ed-h-full{background:var(--ml-card)}
+html.glass.light .ed-h-ftitle{color:var(--ml-text)}
+html.glass.light .ed-h-fbody{color:var(--ml-sub)}
+html.glass.light .ed-his-empty{color:var(--ml-sub)}
+html.glass.light .ed-pv-chip{background:var(--ml-fill); color:var(--ml-sub)}
+html.glass.light .ed-pv-chip.on{background:var(--ml-greenbg); color:var(--ml-oktx)}
+html.glass.light .ed-pv-text{background:var(--ml-fill); color:var(--ml-text)}
+html.glass.light .ed-dlg .dlg-t{color:var(--ml-text)}
+html.glass.light .ed-dlg .dlg-m{color:var(--ml-sub)}
+html.glass.light .ed-dlg .btn{background:var(--ml-ctl); color:var(--ml-text)}
+html.glass.light .ed-dlg .btn.primary{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .ed-dlg .btn.primary.warn{background:var(--ml-warn); color:#fff}
+
+/* 改造台仍沿用的旧表单类（etype-group / etchip / esel / evar / esug / epaste） */
+html.glass.light .etype-group{background:var(--ml-card)}
+html.glass.light .etchip{background:transparent; color:var(--ml-sub)}
+html.glass.light .etchip.on.prompt{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .etchip.on.skill{background:var(--ml-ink); color:#fff}
+html.glass.light .esel{background:var(--ml-card); color:var(--ml-text); border:1px solid var(--ml-line)}
+html.glass.light .evars-n{color:var(--ml-oktx)}
+html.glass.light .evar{background:var(--ml-greenbg); color:var(--ml-oktx)}
+html.glass.light .esug-l{color:var(--ml-sub)}
+html.glass.light .esug{background:var(--ml-bluebg); color:var(--ml-pri)}
+html.glass.light .epaste{background:var(--ml-card); color:var(--ml-pri)}
+html.glass.light #pTitle{color:var(--ml-text)}
+html.glass.light #pTitle::placeholder{color:var(--ml-ter)}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   4. 额度页旧主体（app.js viewQuota 旧类；新头部/月消耗/预算归 web-bars）
+      对照 light_quota_v2 / light_quota_scroll_v2
+   ══════════════════════════════════════════════════════════════════════════ */
+html.glass.light .qcard{background:var(--ml-card)}
+html.glass.light .qpill{background:var(--ml-card); color:var(--ml-text); border:0}
+html.glass.light .qlbl{color:var(--ml-sub)}
+html.glass.light .qbig{color:var(--ml-text)}
+html.glass.light .qmid{color:var(--ml-text)}
+html.glass.light .qsep{background:var(--ml-line); opacity:1}
+html.glass.light .qusd{background:var(--ml-fill); color:var(--ml-sub)}
+html.glass.light .qblow{background:var(--ml-warn); color:#fff}
+html.glass.light .qfail{color:var(--ml-sub)}
+html.glass.light .qstitle span{color:var(--ml-text)}
+html.glass.light .qstitle i{color:var(--ml-sub)}
+html.glass.light .qstitle em{color:var(--ml-pri)}
+html.glass.light .qhint{color:var(--ml-sub)}
+html.glass.light .qfoot{color:var(--ml-ter)}
+html.glass.light .qsv i{color:var(--ml-sub)}
+html.glass.light .qsv b{color:var(--ml-text)}
+html.glass.light .qsv b.sub{color:var(--ml-sub)}
+html.glass.light .qsv.hl b{color:var(--ml-oktx)}
+html.glass.light .qpro{background:var(--ml-fill)}
+html.glass.light .qpro span,
+html.glass.light .qpro i{color:var(--ml-pri)}
+html.glass.light .qatitle{color:var(--ml-text)}
+html.glass.light .qasub{color:var(--ml-sub)}
+html.glass.light .qth{border-top:1px solid var(--ml-line)}
+html.glass.light .qth span{color:var(--ml-text)}
+html.glass.light .qthv{color:var(--ml-pri)}
+html.glass.light .qthmenu button{background:var(--ml-card); border-color:var(--ml-line); color:var(--ml-text)}
+html.glass.light .qthmenu button:hover{border-color:var(--ml-pri); color:var(--ml-pri)}
+html.glass.light .kname{color:var(--ml-text)}
+html.glass.light .kalias{color:var(--ml-sub)}
+html.glass.light .kstat b{color:var(--ml-text)}
+html.glass.light .kstat i.ok{color:var(--ml-oktx)}
+html.glass.light .kstat i.warn,
+html.glass.light .kstat.warn b{color:var(--ml-warn)}
+html.glass.light .kstat i.ter{color:var(--ml-ter)}
+html.glass.light .kstat.ter b{color:var(--ml-ter)}
+html.glass.light .kcovers{color:var(--ml-sub)}
+html.glass.light .kprog .progress{background:rgba(24,36,49,.10)}
+html.glass.light .kprog .progress i{background:var(--ml-pri)}
+html.glass.light .kprog .progress i.warn{background:var(--ml-warn)}
+html.glass.light .kpline{color:var(--ml-sub)}
+html.glass.light .kpline span:last-child{color:var(--ml-ter)}
+html.glass.light .kerr{color:var(--ml-sub)}
+html.glass.light .kmore{color:var(--ml-ter)}
+html.glass.light .qmrow{border-top:1px solid var(--ml-line)}
+html.glass.light .qmtxt b{color:var(--ml-text)}
+html.glass.light .qmtxt i{color:var(--ml-sub)}
+html.glass.light .qmgo{color:var(--ml-ter)}
+html.glass.light .qadd{background:var(--ml-card); color:var(--ml-text); border:0}
+html.glass.light .qadd .plus{color:var(--ml-pri)}
+/* 空态 */
+html.glass.light .qempty .qbadge i:first-child{background:rgba(10,89,247,.10); opacity:1}
+html.glass.light .qempty .qbadge i:nth-child(2){background:rgba(10,89,247,.16); opacity:1}
+html.glass.light .qbadge b{color:var(--ml-pri)}
+html.glass.light .qempty .et1,
+html.glass.light .et1{color:var(--ml-text)}
+html.glass.light .qempty .et2,
+html.glass.light .et2{color:var(--ml-sub)}
+html.glass.light .qempty .qbtn{background:var(--ml-pri); color:var(--ml-onpri)}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   5. 添加 Key / 账户详情 / 接入指引 / 手动记账（对照 light_addkey_v2）
+   ══════════════════════════════════════════════════════════════════════════ */
+html.glass.light .acard{background:var(--ml-card)}
+html.glass.light .achip{background:var(--ml-ctl); border:1px solid transparent; color:var(--ml-text)}
+html.glass.light .achip.on{background:var(--ml-pri); border-color:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .achip .bmark{background:transparent}
+html.glass.light .amanual > span{color:var(--ml-sub)}
+html.glass.light .amanual-go{color:var(--ml-pri)}
+html.glass.light .asecure span{color:var(--ml-sub)}
+html.glass.light .asecure svg{stroke:var(--ml-sub)}
+html.glass.light .abtn-verify{background:var(--ml-ctl); color:var(--ml-text)}
+html.glass.light .abtn-save{background:var(--ml-pri) !important; color:var(--ml-onpri); box-shadow:none}
+html.glass.light .ares.ok{background:var(--ml-greenbg)}
+html.glass.light .ares.fail{background:var(--ml-redbg)}
+html.glass.light .ares-h{color:var(--ml-oktx)}
+html.glass.light .ares-h.warn{color:var(--ml-warn)}
+html.glass.light .ares-h svg{stroke:currentColor}
+html.glass.light .ares-bal{color:var(--ml-text)}
+html.glass.light .ares-msg{color:var(--ml-sub)}
+
+/* 账户详情：主体走变量；修图表网格/刻度（浅色底可读） */
+html.glass.light .qdchart .gline{stroke:rgba(24,36,49,.14)}
+html.glass.light .qdchart .glabel{fill:#5B6673}
+html.glass.light .qdchart .dline{stroke:var(--ml-pri)}
+html.glass.light .qdchart .dot{fill:var(--ml-pri)}
+html.glass.light .qcard2{background:var(--ml-card)}
+html.glass.light .qcard2-t{color:var(--ml-text)}
+html.glass.light .qdempty,
+html.glass.light .qdcount,
+html.glass.light .qdnote{color:var(--ml-sub)}
+html.glass.light .qdrec{color:var(--ml-sub)}
+html.glass.light .qdrec b{color:var(--ml-text)}
+
+/* 接入指引 */
+html.glass.light .vgrow{background:var(--ml-card); border:1px solid var(--ml-line)}
+html.glass.light .vgrow-txt b{color:var(--ml-text)}
+html.glass.light .vgrow-txt i{color:var(--ml-sub)}
+html.glass.light .vgrow svg{stroke:var(--ml-ter)}
+html.glass.light .vgfoot{color:var(--ml-sub)}
+html.glass.light .vgunknown{color:var(--ml-sub)}
+html.glass.light .vgcard{background:var(--ml-card)}
+html.glass.light .vgcard-h .bmark{background:transparent}
+html.glass.light .vgcard-txt b{color:var(--ml-text)}
+html.glass.light .vgcard-txt i.ok{color:var(--ml-oktx)}
+html.glass.light .vgcard-txt i.warn{color:var(--ml-warn)}
+html.glass.light .vgcard-t{color:var(--ml-text)}
+html.glass.light .vgstep-no{background:var(--ml-bluebg); color:var(--ml-pri)}
+html.glass.light .vgstep-t{color:var(--ml-sub)}
+html.glass.light .vggobtn{background:var(--ml-pri); color:var(--ml-onpri); box-shadow:none}
+html.glass.light .vgmanual{background:var(--ml-ctl); color:var(--ml-pri)}
+
+/* 手动记账 */
+html.glass.light .mbcard{background:var(--ml-card)}
+html.glass.light .mbbadge{background:var(--ml-card)}
+html.glass.light .mbbadge-t b{color:var(--ml-text)}
+html.glass.light .mbbadge-t i{color:var(--ml-sub)}
+html.glass.light .einput.mbin{background:var(--ml-ctl); color:var(--ml-text)}
+html.glass.light .mbcur{background:var(--ml-fill)}
+html.glass.light .mbcur button{color:var(--ml-sub)}
+html.glass.light .mbcur button.on{background:var(--ml-card2); color:var(--ml-pri)}
+html.glass.light .mbhow{color:var(--ml-sub)}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   6. 成本计算器（对照 light_calc_v6）
+   ══════════════════════════════════════════════════════════════════════════ */
+html.glass.light .ccard{background:var(--ml-card)}
+html.glass.light .copt{background:var(--ml-fill); color:var(--ml-sub)}
+html.glass.light .ccard textarea{background:var(--ml-ctl); color:var(--ml-text)}
+html.glass.light .cparam > span,
+html.glass.light .ctype-l{color:var(--ml-sub)}
+html.glass.light .cparam .einput{background:var(--ml-ctl); color:var(--ml-text)}
+html.glass.light .ctype{background:var(--ml-ctl); color:var(--ml-sub)}
+html.glass.light .ctype.on{background:var(--ml-pri); color:var(--ml-onpri); font-weight:700}
+html.glass.light .cest{background:var(--ml-bluebg)}
+html.glass.light .cest-t{color:var(--ml-pri)}
+html.glass.light .cest-s{color:var(--ml-sub)}
+html.glass.light .crun{background:var(--ml-pri) !important; color:var(--ml-onpri); box-shadow:0 6px 18px rgba(10,89,247,.24)}
+html.glass.light .cempty-t{color:var(--ml-sub)}
+html.glass.light .cempty-s{color:var(--ml-ter)}
+html.glass.light .cres-l{color:var(--ml-text)}
+html.glass.light .cres,
+html.glass.light .cpick{background:var(--ml-card); border-color:var(--ml-line)}
+html.glass.light .cpick.first{border-color:rgba(15,155,142,.55)}
+html.glass.light .cres-rank{background:var(--ml-fill); color:var(--ml-sub)}
+html.glass.light .cres-name,
+html.glass.light .cpick-name{color:var(--ml-text)}
+html.glass.light .cres-vendor,
+html.glass.light .cpick-vendor{color:var(--ml-sub)}
+html.glass.light .cres-cost,
+html.glass.light .cpick-cost b{color:var(--ml-text)}
+html.glass.light .cpick-cost b.top{color:var(--ml-oktx)}
+html.glass.light .cpick-cost i{color:var(--ml-sub)}
+html.glass.light .cres-badge,
+html.glass.light .cpick-tag{background:var(--ml-bluebg) !important; color:var(--ml-pri)}
+html.glass.light .cres-badge.low{background:var(--ml-greenbg) !important; color:var(--ml-oktx) !important}
+html.glass.light .cres-badge.quality{background:var(--ml-amberbg) !important; color:var(--ml-ambertx) !important}
+html.glass.light .cpick-tag.ok{background:var(--ml-greenbg) !important; color:var(--ml-oktx)}
+html.glass.light .cpick-tag.pri{background:var(--ml-bluebg) !important; color:var(--ml-pri)}
+html.glass.light .cpick-tag.pur{background:var(--ml-amberbg) !important; color:var(--ml-ambertx)}
+html.glass.light .ccopy{background:var(--ml-ctl); color:var(--ml-pri)}
+html.glass.light .cpick-h > span{color:var(--ml-sub)}
+html.glass.light .cfoot{color:var(--ml-sub)}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   7. 导入 / 分类管理 / 回收站（对照 light_import_v2 / light_cat_v3 / light_trash_v2）
+   ══════════════════════════════════════════════════════════════════════════ */
+/* 导入 */
+html.glass.light .iwrap .imp-lead,
+html.glass.light .imp-lead{background:var(--ml-card)}
+html.glass.light .imp-lead-t{color:var(--ml-text)}
+html.glass.light .imp-lead-s{color:var(--ml-sub)}
+html.glass.light .imp-src{background:var(--ml-card)}
+html.glass.light .imp-src-ic{background:linear-gradient(150deg,#3D7BFF,#0A59F7) !important}
+html.glass.light .imp-src-ic svg{stroke:#fff !important}
+html.glass.light .imp-src-ic svg[fill="#FFFFFF"]{fill:#fff}
+html.glass.light .imp-src-txt b{color:var(--ml-text)}
+html.glass.light .imp-src-txt i{color:var(--ml-sub)}
+html.glass.light .imp-link-from{color:var(--ml-sub)}
+html.glass.light .imp-editor{background:var(--ml-card)}
+html.glass.light .imp-editor-h > span:first-child{color:var(--ml-text)}
+html.glass.light .imp-found{color:var(--ml-sub)}
+html.glass.light .imp-found.ok{color:var(--ml-oktx)}
+html.glass.light .imp-editor textarea{background:var(--ml-ctl); color:var(--ml-text); border:0}
+html.glass.light .imp-split-txt b{color:var(--ml-text)}
+html.glass.light .imp-split-txt i{color:var(--ml-sub)}
+html.glass.light .imp-list-l{color:var(--ml-text)}
+html.glass.light .imp-item{background:var(--ml-card)}
+html.glass.light .imp-item-no{color:var(--ml-ter)}
+html.glass.light .imp-item-t{color:var(--ml-text)}
+html.glass.light .imp-item-s{color:var(--ml-sub)}
+html.glass.light .imp-item-x{color:var(--ml-sub)}
+html.glass.light .tychip{background:var(--ml-ctl); color:var(--ml-sub)}
+html.glass.light .tychip.on.prompt{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .tychip.on.skill{background:var(--ml-ink); color:#fff}
+html.glass.light .imp-go{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .imp-go.dim{background:var(--ml-fill); color:var(--ml-ter)}
+html.glass.light .imp-busy{background:var(--ml-bluebg)}
+html.glass.light .imp-busy span{color:var(--ml-pri)}
+
+/* 链接导入弹层（my_aux） */
+html.glass.light .aux-link-h{color:var(--ml-text)}
+html.glass.light .aux-link-sub{color:var(--ml-sub)}
+html.glass.light .aux-link-in{background:var(--ml-ctl); color:var(--ml-text); border:1px solid transparent}
+html.glass.light .aux-link-in::placeholder{color:var(--ml-ter)}
+html.glass.light .aux-link-in:focus{border-color:var(--ml-pri)}
+html.glass.light .aux-link-err{color:var(--ml-warn)}
+html.glass.light .aux-link-btns .btn{background:var(--ml-ctl); color:var(--ml-text)}
+html.glass.light .aux-link-btns .btn.primary{background:var(--ml-pri); color:var(--ml-onpri)}
+
+/* 分类管理 */
+html.glass.light .catsec-t{color:var(--ml-text)}
+html.glass.light .catrow-card{background:var(--ml-card)}
+html.glass.light .catrow-card + .catrow-card::before{background:var(--ml-line)}
+html.glass.light .catrow-name{color:var(--ml-text)}
+html.glass.light .catrow-n{color:var(--ml-sub)}
+html.glass.light .catrow-act{color:var(--ml-pri)}
+html.glass.light .catrow-act.warn{color:var(--ml-warn)}
+html.glass.light .catempty{color:var(--ml-sub)}
+html.glass.light .catfoot{color:var(--ml-sub)}
+html.glass.light .catinline .einput{background:var(--ml-ctl); color:var(--ml-text)}
+
+/* 回收站 */
+html.glass.light .trtop-t{color:var(--ml-text)}
+html.glass.light .trtop-act{background:var(--ml-card); color:var(--ml-text)}
+html.glass.light .trtop-act.warn{color:var(--ml-warn)}
+html.glass.light .trtop-act.dim{display:none}
+html.glass.light .trhint{color:var(--ml-sub)}
+html.glass.light .trcard{background:var(--ml-card)}
+html.glass.light .trbadge{background:var(--ml-fill)}
+html.glass.light .trbadge svg path{fill:var(--ml-text)}
+html.glass.light .trbadge.skill{background:var(--ml-ink); box-shadow:none}
+html.glass.light .trbadge.skill svg path{fill:#fff}
+html.glass.light .trcard-title{color:var(--ml-text)}
+html.glass.light .trcard-meta{color:var(--ml-sub)}
+html.glass.light .trleft{color:var(--ml-sub)}
+html.glass.light .trleft.warn{color:var(--ml-warn)}
+html.glass.light .trpill.primary{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .trpill.warn{background:var(--ml-redbg); color:var(--ml-warn)}
+html.glass.light .trempty-badge{background:var(--ml-fill)}
+html.glass.light .trempty-badge svg{stroke:var(--ml-sub)}
+html.glass.light .trempty-t{color:var(--ml-text)}
+html.glass.light .trempty-s{color:var(--ml-sub)}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   8. 个人资料 / 属地弹层 / 偏好页（my_aux prefs）
+   ══════════════════════════════════════════════════════════════════════════ */
+html.glass.light .prtop-t{color:var(--ml-text)}
+html.glass.light .pravatar-l{color:var(--ml-sub)}
+html.glass.light .prav.on::after{border-color:var(--ml-pri)}
+html.glass.light .pralbum{background:var(--ml-ctl); border:0; color:var(--ml-text)}
+html.glass.light .pralbum svg{stroke:var(--ml-text)}
+html.glass.light .pralbum.on{border:2.5px solid var(--ml-pri)}
+html.glass.light .pravatar-hint{color:var(--ml-sub)}
+html.glass.light .prcard{background:var(--ml-card)}
+html.glass.light .prcard-h span{color:var(--ml-text)}
+html.glass.light .prcard-h i{color:var(--ml-sub)}
+html.glass.light .prinput{background:var(--ml-ctl); color:var(--ml-text); border:0; border-radius:10px; padding:8px 10px}
+html.glass.light .prinput::placeholder{color:var(--ml-ter)}
+html.glass.light .prinput:focus{box-shadow:inset 0 0 0 1.5px rgba(10,89,247,.55)}
+html.glass.light .prrow-l{color:var(--ml-text)}
+html.glass.light .prrow-u{color:var(--ml-sub)}
+html.glass.light .prregion{color:var(--ml-text)}
+html.glass.light .prregion.unset{color:var(--ml-sub)}
+html.glass.light .prregion svg{stroke:var(--ml-ter)}
+html.glass.light .prgender{background:var(--ml-ctl); color:var(--ml-sub)}
+html.glass.light .prgender.on{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .prsave{background:var(--ml-pri); color:var(--ml-onpri)}
+html.glass.light .prlogout{color:var(--ml-warn)}
+/* 属地弹层（旧 profile 弹层，.sheet 底由 web-theme 处理） */
+html.glass.light .regsheet-t{color:var(--ml-text)}
+html.glass.light .regsheet-s{color:var(--ml-sub)}
+html.glass.light .regauto{background:var(--ml-ctl); color:var(--ml-text); border:0}
+html.glass.light .regauto svg{stroke:var(--ml-text)}
+html.glass.light .regnone{background:var(--ml-fill); color:var(--ml-sub)}
+html.glass.light .regchip{background:var(--ml-fill); color:var(--ml-text)}
+html.glass.light .regnone.on,
+html.glass.light .regchip.on{background:var(--ml-pri); color:var(--ml-onpri)}
+/* 偏好页（my_aux） */
+html.glass.light .prefs .pref-l{color:var(--ml-sub)}
+html.glass.light .prefs .pref-field .einput{background:var(--ml-ctl); color:var(--ml-text)}
+html.glass.light .prefs .pref-field .einput::placeholder{color:var(--ml-ter)}
+html.glass.light .prefs .pref-lead .imp-lead-t{color:var(--ml-text)}
+html.glass.light .prefs .pref-lead .imp-lead-s{color:var(--ml-sub)}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   9. 我的页旧标记兜底（新 Mine 由 web-mine 的 .mm* 负责；仅在旧结构残留时生效）
+   ══════════════════════════════════════════════════════════════════════════ */
+html.glass.light .avatar{background:var(--ml-card); border:2px solid var(--ml-rim)}
+html.glass.light .pgo svg{stroke:var(--ml-sub)}

@@ -132,6 +132,14 @@
     if (m) m.remove();
   }
 
+  /* 浏览器返回/前进、地址栏 hash 切页（app.js 的 hashchange → render）时收起链接弹层：
+     closeMask() 列表不含 linkMask，否则报错后按返回，弹层会残留在新页面上（2026-12-14 web-light 实测报告）。
+     弹层无 body 滚动锁，只需移除节点；无未保存表单状态（输入缓存在 LINK.input，重开还在）。 */
+  window.addEventListener('hashchange', function () {
+    var m = document.getElementById('linkMask');
+    if (m) m.remove();
+  });
+
   function linkErr(text) {
     LINK.err = text || '';
     var el = document.getElementById('linkErr');

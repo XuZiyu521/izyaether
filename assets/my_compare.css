@@ -1,0 +1,280 @@
+/* ══════════════════════════════════════════════════════════════════════
+   izyAether Web · 比价 / 对比 / 额度页头（websync2 2026-12-14，web-bars）
+   加载顺序：最后（index.html 里 my_compare.css 在末尾），可覆盖旧 glass.css / my_light.css。
+   范围：
+     ① 比价页（bars.js）：页头两枚玻璃圆钮 .pbhdr/.pbhbtn、分段 .pbseg、筛选行 .pbfilter（对比/排序）、
+        单位提示 .pbunit、勾选圆 .pbpick、底部对比条 .pbcmpbar、搜索层 .pbsr、厂商弹层 .pbwin、排序/预算面板；
+     ② 对比页（my_compare.js）：全新 .mcmp* 类，不依赖旧 .cmp*；
+     ③ 额度页（bars.js）：页头圆钮（同 .pbhdr）、手动记录余额/月度预算组 .qgroup、预算条 .qbudbar、
+        spendTop（圆环/会员票据/月消耗）浅色可读。
+   旧额度主体（.qcard/.kcard/.qsum…）浅色由 my_light.css 负责；这里只写 bars.js 产生的 DOM。
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── ① 页头两枚玻璃圆钮（比价：计算器 + 搜索；额度：刷新 + 添加） ── */
+.pbhdr{position:absolute; top:-105px; right:16px; z-index:6; display:flex; align-items:center; gap:10px}
+.pbhbtn{width:44px; height:44px; flex:0 0 44px; border-radius:22px; padding:0; display:inline-flex; align-items:center; justify-content:center;
+  cursor:pointer; color:#fff; background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.30);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2); backdrop-filter:blur(18px) saturate(1.2);
+  -webkit-tap-highlight-color:transparent; transition:transform .14s ease, opacity .18s ease}
+.pbhbtn:active{transform:scale(.93)}
+.pbhbtn svg{display:block}
+.pbhbtn.on{opacity:.62}
+.pbhbtn.on svg{animation:pbSpin .8s linear infinite}
+@keyframes pbSpin{to{transform:rotate(360deg)}}
+html.glass.light .pbhbtn{background:rgba(255,255,255,.59); border-color:rgba(24,36,49,.12); color:#182431}
+
+/* ── ② 比价页 ── */
+.pricepage.pbpage{position:relative; padding-top:10px}
+.pbpage.cmpmode{padding-bottom:calc(208px + env(safe-area-inset-bottom,0px))}
+.pbpage .pbseg{margin:0 20px; background:rgba(255,255,255,.12)}
+.pbpage .pbseg button{color:#fff; font-weight:500}
+.pbpage .pbseg button.on{background:#fff; color:#16102C; font-weight:600}
+html.glass.light .pbpage .pbseg{background:rgba(10,89,247,.10)}
+html.glass.light .pbpage .pbseg button{color:#182431}
+html.glass.light .pbpage .pbseg button.on{background:#0A59F7; color:#fff}
+
+.pbpage .pbfilter{margin:12px 20px 8px; gap:8px}
+.pbpage .pbfilter button{height:32px; padding:0 14px; border:0; border-radius:16px; background:rgba(255,255,255,.12); color:#fff;
+  font-family:inherit; font-size:14px; font-weight:500; cursor:pointer; -webkit-tap-highlight-color:transparent}
+.pbpage .pbfilter button.on{background:#fff; color:#16102C; font-weight:600}
+.pbpage .pbfilter .pbsort{background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.22); padding:0 14px; font-size:13px}
+html.glass.light .pbpage .pbfilter button{background:rgba(255,255,255,.35); color:#182431}
+html.glass.light .pbpage .pbfilter button.on{background:#fff; color:#182431; font-weight:600}
+html.glass.light .pbpage .pbfilter .pbsort{background:rgba(255,255,255,.42); border-color:rgba(24,36,49,.08)}
+.pbpage .pbunit{margin:0 20px 8px; color:rgba(255,255,255,.62)}
+html.glass.light .pbpage .pbunit{color:rgba(24,36,49,.55)}
+.pbempty{padding:40px 20px; text-align:center; font-size:14px; color:var(--g_sub, rgba(255,255,255,.68))}
+
+/* 长条：文本列弹性 + 右侧勾选圆 */
+.pbbar .pbtxt{flex:1; min-width:0}
+.pbpini{display:inline-flex; align-items:center; vertical-align:-2px; margin-left:5px}
+.pbpini svg{width:15px; height:15px; display:block}
+.pbpick{width:36px; height:36px; flex:0 0 36px; border-radius:18px; padding:0; display:inline-flex; align-items:center; justify-content:center;
+  cursor:pointer; font-family:inherit; font-size:13px; font-weight:700; line-height:1;
+  color:#fff; background:rgba(255,255,255,.18); border:1.5px solid rgba(255,255,255,.70);
+  -webkit-tap-highlight-color:transparent; transition:background .16s ease, transform .12s ease}
+.pbpick:active{transform:scale(.9)}
+.pbpick em{font-style:normal; font-size:13px; font-weight:700}
+.pbpick svg{display:block}
+/* 长条上的勾选圆：深色=白底深勾；浅色=白底蓝勾（压在彩色长条上都清楚） */
+.pbbar .pbpick.on{background:#fff; border-color:#fff; color:#0B1220}
+html.glass.light .pbbar .pbpick.on{background:#fff; border-color:#fff; color:#0A59F7}
+
+/* 底部对比条（固定悬浮在 Dock 上方） */
+.pbcmpbar{position:fixed; left:20px; right:20px; bottom:calc(96px + env(safe-area-inset-bottom,0px)); max-width:520px; margin:0 auto; z-index:40;
+  display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:48px; padding:6px 6px 6px 18px; border-radius:24px; box-sizing:border-box;
+  background:rgba(36,28,68,.92); color:#fff; box-shadow:0 12px 28px rgba(0,0,0,.35);
+  -webkit-backdrop-filter:blur(24px) saturate(1.2); backdrop-filter:blur(24px) saturate(1.2)}
+html.glass.light .pbcmpbar{background:rgba(255,255,255,.82); color:#182431; border:1px solid rgba(255,255,255,.72); box-shadow:0 12px 30px rgba(24,36,49,.16)}
+.pbcmpn{flex:1; min-width:0; font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.pbcmpgo{flex:none; height:36px; padding:0 16px; border:0; border-radius:18px; font-family:inherit; font-size:13px; font-weight:700;
+  color:#0B1220; background:#fff; cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent}
+.pbcmpgo.off{background:rgba(255,255,255,.18); color:rgba(255,255,255,.55)}
+html.glass.light .pbcmpgo{background:#0A59F7; color:#fff}
+html.glass.light .pbcmpgo.off{background:rgba(24,36,49,.14); color:rgba(24,36,49,.45)}
+
+/* 搜索层（.pbsr / .pbsh）浅色 */
+html.glass.light .pbsr,html.glass.light .pbsh{background:#F6F8FB; color:#182431}
+html.glass.light .pbsh input{background:rgba(24,36,49,.07); color:#182431}
+html.glass.light .pbsh input::placeholder{color:rgba(24,36,49,.45)}
+html.glass.light .pbback{color:#182431}
+html.glass.light .pbhot button{background:rgba(24,36,49,.06); color:#182431}
+html.glass.light .pbgl{color:#182431}
+html.glass.light .pbnone{color:rgba(24,36,49,.55)}
+html.glass .pbback{display:inline-flex; align-items:center; justify-content:center; padding:0}
+html.glass .pbback svg{display:block}
+
+/* 厂商/会员弹层：深色原深紫；浅色纯白玻璃；字/分隔线跟随主题 */
+.pbwh{color:#fff}
+.pbwin{background:#17122F; color:#fff}
+html.glass.light .pbwin{background:#F7F8FA; color:#182431}
+html.glass.light .pbrow{border-top-color:rgba(24,36,49,.08)}
+.pbrh i{color:rgba(255,255,255,.72)}
+html.glass.light .pbrh i{color:rgba(24,36,49,.55)}
+html.glass.light .pbnote{color:rgba(24,36,49,.68)}
+html.glass.light .pbwf{color:rgba(24,36,49,.55)}
+.pbrow.picking{cursor:pointer}
+.pbrow.picking .pbrh{min-height:44px}
+.pbrh strong{color:inherit}
+.pbpin{display:inline-flex; align-items:center; justify-content:center; padding:0; color:#fff; background:rgba(255,255,255,.10); cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.pbpin svg{display:block}
+.pbpin.on{background:#fff; color:#0B1220}
+html.glass.light .pbpin{background:rgba(24,36,49,.07); color:#182431}
+html.glass.light .pbpin.on{background:#0A59F7; color:#fff}
+/* 弹层模型行勾选圆：与手机 PriceBarsPage picking 一致（深=白底深勾；浅=蓝底白勾） */
+.pbrow .pbpick{background:rgba(255,255,255,.10); border-color:rgba(255,255,255,.38); color:#fff}
+.pbrow .pbpick.on{background:#fff; border-color:#fff; color:#0B1220}
+html.glass.light .pbrow .pbpick{background:rgba(24,36,49,.06); border-color:rgba(24,36,49,.22); color:#182431}
+html.glass.light .pbrow .pbpick.on{background:#0A59F7; border-color:#0A59F7; color:#fff}
+.pbrow[role="checkbox"]:focus-visible{outline:2px solid var(--g_primary,#4E8CFF); outline-offset:-2px}
+
+/* 排序面板 / 底部弹层浅色 */
+html.glass.light .pbsheet{background:#fff; color:#182431}
+html.glass.light .pbsheet button{background:rgba(24,36,49,.06); color:#182431}
+html.glass.light .pbsheet button.on{background:rgba(10,89,247,.10)}
+html.glass.light .pbsheet i{color:#0A59F7}
+html.glass.light .pbshade{background:rgba(24,36,49,.34)}
+
+/* ── ③ 额度页：页头圆钮 + 手动记录余额/月度预算组 + 预算条 ── */
+.qpage{position:relative; padding-top:8px}
+.qpage .spring{margin-top:0}
+
+/* 组卡（替换旧「手动查看的厂商」卡）：两行 + 可展开厂商列表 */
+.qgroup{padding:2px 0 !important; overflow:hidden}
+.qgrow{display:flex; align-items:center; gap:10px; min-height:54px; padding:0 16px 0 18px; cursor:pointer; -webkit-tap-highlight-color:transparent}
+.qgrow:active{background:rgba(255,255,255,.05)}
+html.glass.light .qgrow:active{background:rgba(24,36,49,.04)}
+.qgt{flex:1; min-width:0; font-size:calc(16px / var(--tz,1)); font-weight:500; color:var(--g_text, #fff); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.qgs{flex:0 1 auto; max-width:64%; min-width:0; font-size:calc(13px / var(--tz,1)); color:var(--g_ter, rgba(255,255,255,.5)); text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.qgv{flex:none; font-size:calc(13px / var(--tz,1)); color:var(--g_ter, rgba(255,255,255,.5)); white-space:nowrap}
+.qgv.on{color:var(--g_primary, #4E8CFF); font-weight:600}
+.qgchev{flex:none; font-size:19px; line-height:1; color:var(--g_ter, rgba(255,255,255,.5)); transition:transform .2s ease}
+.qgchev.open{transform:rotate(90deg)}
+.qgdiv{height:1px; margin:0 18px; background:var(--g_line, rgba(255,255,255,.10))}
+.qgroup .qmanual{margin-top:0; padding:0 18px 4px; width:auto}
+.qgroup .qmanual.hide{display:none}
+.qgroup .qmrow{padding:12px 0; gap:11px; border-top:1px solid var(--g_line, rgba(255,255,255,.08))}
+.qgroup .qmrow-go{border-top:0}
+.qgroup .qmtxt b{font-size:calc(16px / var(--tz,1)); font-weight:600; color:var(--g_text, #fff)}
+.qgroup .qmtxt i{font-size:calc(13px / var(--tz,1)); color:var(--g_ter, rgba(255,255,255,.5))}
+.qgroup .qmgo{font-size:20px; color:var(--g_ter, rgba(255,255,255,.5))}
+.qgroup .qmrow-go .qmtxt b{color:var(--g_primary, #4E8CFF); font-weight:600}
+.qgroup .qmrow-go .qmtxt i{white-space:normal; line-height:1.45}
+
+/* 预算条（圆环/图例下方；仅设了预算时出现） */
+.qbudbar{width:100%; max-width:360px; margin:14px auto 2px; padding:0 6px; box-sizing:border-box}
+.qbbh{display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:calc(13px / var(--tz,1)); line-height:1.4}
+.qbbh span{color:var(--g_sub, rgba(255,255,255,.68))}
+.qbbh b{font-weight:600; color:var(--g_primary, #4E8CFF); white-space:nowrap}
+.qbbtrack{height:6px; margin-top:6px; border-radius:3px; background:rgba(255,255,255,.16); overflow:hidden}
+html.glass.light .qbbtrack{background:rgba(24,36,49,.10)}
+.qbbtrack i{display:block; height:100%; border-radius:3px; background:var(--g_primary, #4E8CFF); transition:width .35s ease}
+.qbudbar.warn .qbbh b,.qbudbar.danger .qbbh b{color:var(--g_warn, #FF8A7A)}
+.qbudbar.warn .qbbtrack i,.qbudbar.danger .qbbtrack i{background:var(--g_warn, #FF8A7A)}
+
+/* 预算弹层（pvLayer 底部 sheet） */
+.qsheet{position:relative; width:100%; max-width:560px; box-sizing:border-box; padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px));
+  border-radius:30px 30px 0 0; background:#14102A; color:#fff; animation:pbup .22s ease-out}
+html.glass.light .qsheet{background:#fff; color:#182431}
+.qsheet h3{margin:0 0 6px; font-size:calc(20px / var(--tz,1)); font-weight:700}
+.qshint{font-size:calc(13px / var(--tz,1)); color:rgba(255,255,255,.55); margin-bottom:12px}
+html.glass.light .qshint{color:rgba(24,36,49,.55)}
+.qbpresets{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+.qbpresets button{flex:1; min-width:64px; height:44px; border:0; border-radius:16px; font-family:inherit; font-size:15px; font-weight:600; cursor:pointer;
+  background:rgba(255,255,255,.10); color:#fff; -webkit-tap-highlight-color:transparent}
+.qbpresets button.on{background:#fff; color:#0B1220}
+html.glass.light .qbpresets button{background:rgba(24,36,49,.06); color:#182431}
+html.glass.light .qbpresets button.on{background:#0A59F7; color:#fff}
+.qbedit{display:flex; align-items:center; gap:8px; height:48px; padding:0 8px 0 14px; border-radius:16px; background:rgba(255,255,255,.10)}
+.qbedit>span{font-size:15px; color:rgba(255,255,255,.7)}
+.qbedit input{flex:1; min-width:0; height:40px; border:0 !important; background:transparent !important; color:#fff !important; font-size:16px; font-family:inherit; outline:none; box-shadow:none !important; padding:0 !important}
+.qbedit input::placeholder{color:rgba(255,255,255,.4)}
+.qbedit button{flex:none; height:34px; padding:0 14px; border:0; border-radius:17px; background:#fff; color:#0B1220; font-family:inherit; font-size:13.5px; font-weight:700; cursor:pointer}
+html.glass.light .qbedit{background:rgba(24,36,49,.06)}
+html.glass.light .qbedit>span{color:rgba(24,36,49,.6)}
+html.glass.light .qbedit input{color:#182431 !important}
+html.glass.light .qbedit input::placeholder{color:rgba(24,36,49,.4)}
+html.glass.light .qbedit button{background:#0A59F7; color:#fff}
+.qbsub{min-height:18px; margin-top:10px; font-size:calc(13px / var(--tz,1)); color:rgba(255,255,255,.62)}
+html.glass.light .qbsub{color:rgba(24,36,49,.6)}
+.qboff{width:100%; height:48px; margin-top:10px; border:0; border-radius:18px; background:rgba(255,255,255,.08); color:#FF8A7A;
+  font-family:inherit; font-size:15px; font-weight:600; cursor:pointer}
+html.glass.light .qboff{background:rgba(24,36,49,.05); color:#D93025}
+
+/* 月消耗卡（spendTop，bars.js）浅色可读：白玻璃 + 墨字（深色保持原 #17122F） */
+html.glass.light .spcard{background:rgba(255,255,255,.55); color:#182431; border:1px solid rgba(255,255,255,.75);
+  box-shadow:0 10px 26px rgba(24,36,49,.10); -webkit-backdrop-filter:blur(22px) saturate(1.15); backdrop-filter:blur(22px) saturate(1.15)}
+html.glass.light .spcard .sph span{color:rgba(24,36,49,.62)}
+html.glass.light .spcard .spn em,html.glass.light .spcard .spn span{color:rgba(24,36,49,.62)}
+html.glass.light .spcard .sph i.s,html.glass.light .spcard u.s{background:#B7BECC}
+html.glass.light .spcard .spbars button{color:rgba(24,36,49,.55)}
+html.glass.light .spcard .spbars button.on{color:#182431}
+html.glass.light .spcard .spbars i{border-bottom-color:rgba(24,36,49,.12)}
+html.glass.light .sptk{box-shadow:0 10px 18px rgba(24,36,49,.18)}
+
+/* ── ④ 对比页（my_compare.js）：全新 .mcmp* 类 ── */
+.mcmp{--mcmp-panel:rgba(20,16,42,.72); --mcmp-panel-b:rgba(20,16,42,.55);
+  min-height:100%; padding-bottom:calc(40px + env(safe-area-inset-bottom,0px)); color:var(--g_text, #fff)}
+html.glass.light .mcmp{--mcmp-panel:rgba(255,255,255,.58); --mcmp-panel-b:rgba(255,255,255,.46)}
+.mcmp-top{display:flex; align-items:center; padding:18px 16px 0}
+.mcmp-back{width:44px; height:44px; border-radius:22px; padding:0; display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
+  color:#fff; background:rgba(255,255,255,.17); border:1px solid rgba(255,255,255,.24);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2); backdrop-filter:blur(18px) saturate(1.2);
+  -webkit-tap-highlight-color:transparent; transition:transform .14s ease}
+.mcmp-back:active{transform:scale(.93)}
+.mcmp-back svg{display:block}
+html.glass.light .mcmp-back{background:rgba(255,255,255,.55); border-color:rgba(255,255,255,.78); color:#182431}
+.mcmp-h{padding:10px 16px 2px}
+.mcmp-h h1{margin:0; font-size:30px; font-weight:800; letter-spacing:-.3px; line-height:1.25; color:var(--g_text, #fff)}
+.mcmp-sub{margin-top:6px; font-size:14px; line-height:1.35; color:var(--g_sub, rgba(255,255,255,.68))}
+.mcmp-body{padding:0 16px}
+
+/* 表头：62 标签列占位 + 等分模型列（与下方行对齐） */
+.mcmp-head{display:flex; align-items:stretch; gap:6px; padding:0 10px; margin:12px 0}
+.mcmp-headgap{flex:0 0 62px; width:62px}
+.mcmp-col{flex:1; min-width:0; height:104px; box-sizing:border-box; padding:12px 6px 0; border-radius:20px;
+  display:flex; flex-direction:column; align-items:center; gap:8px; color:#fff; box-shadow:0 8px 18px rgba(0,0,0,.30)}
+html.glass.light .mcmp-col{box-shadow:0 8px 18px rgba(24,36,49,.16)}
+.mcmp-col .pbicon{width:34px; height:34px; flex:none; display:block; border-radius:50%}
+.mcmp-col b{font-size:13px; font-weight:600; line-height:1.3; text-align:center; max-width:100%; word-break:break-word;
+  overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical}
+
+/* 表格卡：输入/输出价两行 + 上下文/能力/场景/网络 */
+.mcmp-table{border-radius:22px; overflow:hidden; background:var(--mcmp-panel); border:1px solid rgba(255,255,255,.08);
+  -webkit-backdrop-filter:blur(22px) saturate(1.15); backdrop-filter:blur(22px) saturate(1.15); box-shadow:0 10px 26px rgba(0,0,0,.22)}
+html.glass.light .mcmp-table{border-color:rgba(255,255,255,.75); box-shadow:0 10px 26px rgba(24,36,49,.10)}
+.mcmp-price{padding:4px 0}
+.mcmp-row{display:flex; align-items:flex-start; gap:6px; padding:12px 10px; box-sizing:border-box}
+.mcmp-pline{padding:7px 10px; align-items:center}
+.mcmp-table > .mcmp-row{border-top:1px solid var(--g_line, rgba(255,255,255,.10))}
+.mcmp-div{height:1px; margin:0 12px; background:var(--g_line, rgba(255,255,255,.10))}
+.mcmp-label{flex:0 0 62px; width:62px; font-size:13px; line-height:1.35; color:var(--g_sub, rgba(255,255,255,.68)); padding-top:1px}
+.mcmp-pline .mcmp-label{padding-top:0}
+.mcmp-cell{flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; text-align:center; gap:2px; padding:0 2px}
+.mcmp-cell b{font-size:13px; font-weight:500; line-height:1.45; color:var(--g_text, #fff); word-break:break-word}
+.mcmp-cell i{font-style:normal; font-size:11px; line-height:1.2; color:var(--g_sub, rgba(255,255,255,.68))}
+.mcmp-pline .mcmp-cell b{font-size:14.5px}
+.mcmp-cell.sub b{font-size:12.5px; font-weight:400; color:var(--g_sub, rgba(255,255,255,.68))}
+.mcmp-cell.ok b{color:var(--g_ok, #7FE0C8)}
+.mcmp-cell.amber b{color:var(--g_star, #FFD666)}
+.mcmp-cell.top b{color:var(--g_ok, #7FE0C8); font-weight:700}
+.mcmp-cell.top i{color:var(--g_ok, #7FE0C8); font-weight:600}
+.mcmp-cell.top-blue b{color:var(--g_primary, #4E8CFF); font-weight:700}
+.mcmp-cell.top-blue i{color:var(--g_primary, #4E8CFF); font-weight:600}
+
+/* 差异摘要 */
+.mcmp-sum{margin-top:12px; padding:16px 18px; border-radius:22px; background:var(--mcmp-panel); border:1px solid rgba(255,255,255,.08);
+  -webkit-backdrop-filter:blur(22px) saturate(1.15); backdrop-filter:blur(22px) saturate(1.15)}
+html.glass.light .mcmp-sum{border-color:rgba(255,255,255,.75); box-shadow:0 10px 26px rgba(24,36,49,.10)}
+.mcmp-sum-t{font-size:14.5px; font-weight:700; color:var(--g_text, #fff); margin-bottom:4px}
+.mcmp-sumrow{display:flex; align-items:flex-start; gap:8px; padding:6px 0}
+.mcmp-sumrow span{flex:0 0 82px; font-size:13px; line-height:1.45; color:var(--g_sub, rgba(255,255,255,.68)); padding-top:1px}
+.mcmp-sumrow b{flex:1; min-width:0; font-size:13px; font-weight:600; line-height:1.45; color:var(--g_text, #fff); word-break:break-word}
+.mcmp-sumrow em{flex:none; font-style:normal; font-size:13px; font-weight:600; line-height:1.45; color:var(--g_primary, #4E8CFF); white-space:nowrap; text-align:right}
+
+/* 备注卡 */
+.mcmp-notes{margin-top:12px; display:flex; flex-direction:column; gap:10px}
+.mcmp-note{padding:16px 18px; border-radius:20px; background:var(--mcmp-panel-b); border:1px solid rgba(255,255,255,.08);
+  -webkit-backdrop-filter:blur(22px) saturate(1.15); backdrop-filter:blur(22px) saturate(1.15)}
+html.glass.light .mcmp-note{border-color:rgba(255,255,255,.75); box-shadow:0 10px 26px rgba(24,36,49,.08)}
+.mcmp-note-h{display:flex; align-items:center; gap:7px; min-width:0}
+.mcmp-note-h .pbicon{width:22px; height:22px; flex:none; display:block; border-radius:50%}
+.mcmp-note-h b{flex:1; min-width:0; font-size:14px; font-weight:600; color:var(--g_text, #fff); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.mcmp-note-b{margin-top:6px; font-size:13px; line-height:19px; color:var(--g_sub, rgba(255,255,255,.68)); word-break:break-word}
+.mcmp-note-u{margin-top:5px; font-size:12px; color:var(--g_ter, rgba(255,255,255,.50)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.mcmp-foot{margin-top:16px; padding:0 6px; text-align:center; font-size:11px; line-height:16px; color:var(--g_ter, rgba(255,255,255,.50))}
+.mcmp-empty{margin-top:40px; text-align:center; font-size:14.5px; color:var(--g_sub, rgba(255,255,255,.68))}
+
+/* 360 窄屏：略收标签列与内边距，4 列价格不挤断 */
+@media (max-width:374px){
+  .mcmp-headgap,.mcmp-label{flex-basis:50px; width:50px}
+  .mcmp-head,.mcmp-row{padding-left:6px; padding-right:6px; gap:4px}
+  .mcmp-body{padding:0 12px}
+  .mcmp-h{padding-left:14px; padding-right:14px}
+  .mcmp-col{padding-left:4px; padding-right:4px; gap:6px}
+  .mcmp-col b{font-size:11.5px}
+  .mcmp-cell b{font-size:12px}
+  .mcmp-pline .mcmp-cell b{font-size:13.5px}
+  .mcmp-sumrow span{flex-basis:66px}
+}

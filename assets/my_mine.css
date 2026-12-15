@@ -1,0 +1,299 @@
+/* izyAether Web · web-mine（我的页 v2 + 好友与群组说明页）
+ * 契约 websync2 §0.4/§1/§2；只写本文件；全部走 --g_* token（带深色 fallback），不碰旧 .m* / .setcard 类。
+ * 结构对齐手机 MinePage 2026-12-14：封面呼吸区 → 头像/资料 → 三格统计 → 偏好卡 → 数据卡 → 关于卡。
+ */
+
+/* ══════════════════════════════════════════════════════════════
+ * 玻璃面板（卡 / 统计格 / 好友页卡）：深色=17% 白 + 轻高光；浅色=35% 白 + 55% 高光；
+ * 与手机 GSheen/GE/亮边/柔影同一套观感。
+ * ══════════════════════════════════════════════════════════════ */
+.mm-card, .mm-stat, .mmfr-hero, .mmfr-card {
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 42%),
+    var(--g_card, rgba(255,255,255,.17));
+  -webkit-backdrop-filter: blur(22px) saturate(1.15);
+  backdrop-filter: blur(22px) saturate(1.15);
+  border: 1px solid var(--g_rim, rgba(255,255,255,.28));
+  box-shadow: 0 8px 26px var(--g_shadow, rgba(0,0,0,.35));
+}
+html.glass.light .mm-card, html.glass.light .mm-stat,
+html.glass.light .mmfr-hero, html.glass.light .mmfr-card {
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.22) 42%, rgba(255,255,255,0) 72%),
+    var(--g_card, rgba(255,255,255,.35));
+  border-color: var(--g_rim, rgba(255,255,255,.75));
+}
+
+/* ══════════════════════════════════════════════════════════════
+ * 我的页（#mine）
+ * ══════════════════════════════════════════════════════════════ */
+.mmine {
+  width: 100%; min-height: 100%; box-sizing: border-box;
+  padding-top: 26px;                       /* 封面呼吸区：不画封面图（背景由 #glassbg 承担） */
+  color: var(--g_text, #fff);
+}
+.mm-head { padding: 0 18px; }
+.mm-prof {
+  display: flex; align-items: center; padding: 8px 0 4px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 18px;
+}
+.mm-av {
+  width: 76px; height: 76px; flex: 0 0 76px; border-radius: 38px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--g_card, rgba(255,255,255,.17));
+  box-shadow: 0 0 0 2px var(--g_rim, rgba(255,255,255,.28)), 0 6px 18px var(--g_shadow, rgba(0,0,0,.35));
+}
+html.glass.light .mm-av {
+  background: var(--g_card, rgba(255,255,255,.35));
+  box-shadow: 0 0 0 2px var(--g_rim, rgba(255,255,255,.75)), 0 6px 18px var(--g_shadow, rgba(24,36,49,.16));
+}
+.mm-av img { width: 72px; height: 72px; border-radius: 36px; object-fit: cover; display: block; }
+.mm-ptxt { flex: 1; min-width: 0; margin-left: 15px; display: flex; flex-direction: column; align-items: flex-start; }
+.mm-name {
+  font-size: calc(24px / var(--tz,1)); font-weight: 800; line-height: 1.25; letter-spacing: -.2px;
+  color: var(--g_text, #fff); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mm-bio {
+  margin-top: 5px; font-size: calc(14.5px / var(--tz,1)); color: var(--g_sub, rgba(255,255,255,.68));
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mm-extra {
+  margin-top: 3px; font-size: calc(13px / var(--tz,1)); color: var(--g_ter, rgba(255,255,255,.50));
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mm-go { flex: 0 0 auto; display: flex; align-items: center; margin-left: 8px; color: var(--g_ter, rgba(255,255,255,.50)); }
+.mm-chev { display: block; flex: 0 0 auto; color: var(--g_ter, rgba(255,255,255,.50)); }
+
+/* 三格统计：条 Prompt / 条 Skill / 个账户 */
+.mm-stats { display: flex; gap: 10px; width: 100%; margin-top: 16px; }
+.mm-stat {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start;
+  padding: 14px 14px 12px; border-radius: 22px; cursor: pointer; text-align: left;
+  font-family: inherit; -webkit-appearance: none; appearance: none; color: var(--g_text, #fff);
+  transition: transform .12s ease;
+}
+.mm-stat:active { transform: scale(.985); }
+.mm-stat b {
+  font-size: calc(22px / var(--tz,1)); font-weight: 800; line-height: 1.2;
+  color: var(--g_text, #fff); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mm-stat i {
+  font-style: normal; font-size: calc(13px / var(--tz,1)); line-height: 1.35;
+  color: var(--g_sub, rgba(255,255,255,.68)); margin-top: 3px; max-width: 100%;
+}
+
+.mm-body { padding: 0 18px; }
+
+/* 分组标题：偏好 / 数据 / 关于 */
+.mm-gt {
+  font-size: calc(21px / var(--tz,1)); font-weight: 800; line-height: 1.3; letter-spacing: -.1px;
+  color: var(--g_text, #fff); padding: 24px 4px 10px;
+}
+
+.mm-card { border-radius: 24px; overflow: hidden; }
+
+/* 偏好卡 4 行：封面 / 语言 / 外观 / 我的偏好 */
+.mm-row {
+  display: flex; align-items: center; width: 100%; height: 58px; padding: 0 18px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background .12s ease;
+}
+.mm-row:hover { background: rgba(255,255,255,.05); }
+html.glass.light .mm-row:hover { background: rgba(24,36,49,.04); }
+.mm-row:active { background: rgba(255,255,255,.09); }
+html.glass.light .mm-row:active { background: rgba(24,36,49,.07); }
+.mm-rl {
+  flex: 1; min-width: 0; font-size: calc(17px / var(--tz,1)); font-weight: 600;
+  color: var(--g_text, #fff); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mm-val {
+  flex: 0 0 auto; max-width: 52%; margin-right: 6px;
+  font-size: calc(15px / var(--tz,1)); color: var(--g_sub, rgba(255,255,255,.68));
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mm-div { height: 1px; background: var(--g_line, rgba(255,255,255,.10)); margin: 0 18px; }
+.mm-div-flat { margin: 0 4px; }
+
+/* 数据卡 5 行：标题 + 两行说明 + 箭头 */
+.mm-drow {
+  display: flex; align-items: center; width: 100%; padding: 16px 18px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background .12s ease;
+}
+.mm-drow:hover { background: rgba(255,255,255,.05); }
+html.glass.light .mm-drow:hover { background: rgba(24,36,49,.04); }
+.mm-drow:active { background: rgba(255,255,255,.09); }
+html.glass.light .mm-drow:active { background: rgba(24,36,49,.07); }
+.mm-dcol { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.mm-dcol b {
+  font-size: calc(17px / var(--tz,1)); font-weight: 600; line-height: 1.35;
+  color: var(--g_text, #fff); max-width: 100%;
+}
+.mm-dcol i {
+  font-style: normal; font-size: calc(14px / var(--tz,1)); line-height: 1.5;
+  color: var(--g_sub, rgba(255,255,255,.68)); margin-top: 4px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.mm-drow .mm-chev { margin-left: 8px; }
+
+/* 关于卡：版本 / 隐私 / 价格 / 条款（沿用现有文案 key） */
+.mm-about { padding: 18px 18px 16px; }
+.mm-ab1 { font-size: calc(15px / var(--tz,1)); font-weight: 700; color: var(--g_text, #fff); }
+.mm-ab2 {
+  font-size: calc(13.5px / var(--tz,1)); line-height: 1.68;
+  color: var(--g_sub, rgba(255,255,255,.68)); margin-top: 8px;
+}
+.mm-ab2 + .mm-ab2 { margin-top: 5px; }
+.mm-ablinks { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 12px; }
+.mm-ablinks a {
+  color: var(--g_primary, #4E8CFF); font-size: calc(14.5px / var(--tz,1)); font-weight: 600;
+  text-decoration: none; padding: 2px 0;
+}
+.mm-ablinks a:hover { text-decoration: underline; }
+
+.mm-bottom { height: calc(118px + env(safe-area-inset-bottom, 0px)); }
+
+/* ══════════════════════════════════════════════════════════════
+ * 弹层：外观（深/浅） / 封面（6 预设 + 从相册选图 + 恢复默认）
+ * 外层 .mask/.sheet 用 my_theme.css 的深浅基础，内部用 --g_*。
+ * ══════════════════════════════════════════════════════════════ */
+.mm-sheet { padding: 18px 18px 22px; }
+.mm-sh {
+  font-size: calc(18px / var(--tz,1)); font-weight: 800; line-height: 1.35;
+  color: var(--g_text, #fff); margin-bottom: 12px;
+}
+
+/* 外观两行：深色 / 浅色；选中蓝字 + 勾 */
+.mm-ap-list { width: 100%; margin-top: 2px; }
+.mm-ap-row {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; height: 54px;
+  padding: 0 4px; border: 0; background: transparent; cursor: pointer; text-align: left;
+  font-family: inherit; font-size: calc(17px / var(--tz,1)); font-weight: 600;
+  color: var(--g_text, #fff); -webkit-appearance: none; appearance: none;
+  border-radius: 12px; transition: background .12s ease;
+}
+.mm-ap-row:hover { background: rgba(255,255,255,.05); }
+html.glass.light .mm-ap-row:hover { background: rgba(24,36,49,.04); }
+.mm-ap-row span { flex: 1; min-width: 0; }
+.mm-ap-ck { display: none; align-items: center; justify-content: center; font-style: normal; color: var(--g_primary, #4E8CFF); }
+.mm-ap-row.on { color: var(--g_primary, #4E8CFF); }
+.mm-ap-row.on .mm-ap-ck { display: flex; }
+
+/* 封面：说明 + 3×2 缩略图（选中蓝框 + 蓝底白勾） */
+.mm-cv-label { font-size: calc(13.5px / var(--tz,1)); color: var(--g_ter, rgba(255,255,255,.50)); margin: 0 0 10px; }
+.mm-cv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.mm-cv {
+  position: relative; height: 64px; padding: 0; cursor: pointer; border-radius: 12px;
+  border: 2px solid transparent; background: var(--g_ctl, rgba(255,255,255,.12));
+  -webkit-appearance: none; appearance: none; transition: border-color .12s ease, transform .12s ease;
+}
+.mm-cv:active { transform: scale(.98); }
+.mm-cv img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 10px; }
+.mm-cv.on { border-color: var(--g_primary, #4E8CFF); }
+.mm-cv-ck {
+  display: none; position: absolute; top: 4px; right: 4px; width: 18px; height: 18px;
+  border-radius: 9px; align-items: center; justify-content: center;
+  background: var(--g_primary, #4E8CFF); color: var(--g_on_primary, #fff);
+  box-shadow: 0 2px 6px rgba(0,0,0,.25);
+}
+.mm-cv.on .mm-cv-ck { display: flex; }
+
+/* 从相册选图（自定义封面生效时：蓝框 + 缩略图 + 勾） */
+.mm-cv-album {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 46px;
+  margin-top: 18px; padding: 0 12px; border: 0; border-radius: 14px; cursor: pointer;
+  background: var(--blue_bg, rgba(10,89,247,.12)); color: var(--g_primary, #4E8CFF);
+  font-family: inherit; font-size: calc(16px / var(--tz,1)); font-weight: 600;
+  -webkit-appearance: none; appearance: none; transition: box-shadow .12s ease, opacity .12s ease;
+}
+.mm-cv-album .mm-cv-album-th { width: 34px; height: 34px; border-radius: 9px; object-fit: cover; display: block; flex: 0 0 34px; }
+.mm-cv-album .mm-cv-album-ck {
+  display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
+  border-radius: 9px; background: var(--g_primary, #4E8CFF); color: var(--g_on_primary, #fff); font-style: normal;
+}
+.mm-cv-album.on { box-shadow: inset 0 0 0 2px var(--g_primary, #4E8CFF); }
+.mm-cv-album[disabled], .mm-cv-album.is-busy { opacity: .6; cursor: default; }
+
+.mm-cv-reset {
+  display: block; width: 100%; margin-top: 14px; padding: 8px 0; border: 0; background: transparent;
+  color: var(--g_sub, rgba(255,255,255,.68)); font-family: inherit;
+  font-size: calc(14.5px / var(--tz,1)); font-weight: 500; cursor: pointer; text-align: center;
+  -webkit-appearance: none; appearance: none;
+}
+.mm-cv-reset:hover { color: var(--g_text, #fff); }
+
+/* ══════════════════════════════════════════════════════════════
+ * 好友与群组说明页（#mine/friends）
+ * ══════════════════════════════════════════════════════════════ */
+.mmfriends { padding-bottom: 40px; }
+.mmfr-sp { flex: 0 0 0; width: 0; height: 0; }
+.mmfriends .mm-bottom { height: 12px; }
+.mmfr-wrap { padding: 14px 16px 0; width: 100%; box-sizing: border-box; }
+
+.mmfr-hero {
+  display: flex; align-items: flex-start; gap: 14px; width: 100%;
+  padding: 18px; border-radius: 24px; box-sizing: border-box;
+}
+.mmfr-ic {
+  flex: 0 0 52px; width: 52px; height: 52px; border-radius: 18px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--g_ctl, rgba(255,255,255,.12)); color: var(--g_primary, #4E8CFF);
+}
+html.glass.light .mmfr-ic { background: rgba(10,89,247,.10); }
+.mmfr-htxt { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.mmfr-t {
+  font-size: calc(18px / var(--tz,1)); font-weight: 800; line-height: 1.35;
+  color: var(--g_text, #fff); max-width: 100%;
+}
+.mmfr-off {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+  padding: 4px 10px; border-radius: 12px; background: var(--g_ctl, rgba(255,255,255,.12));
+  color: var(--g_ter, rgba(255,255,255,.50)); font-size: calc(12.5px / var(--tz,1)); font-weight: 500;
+  line-height: 1.4;
+}
+.mmfr-off i { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--g_ter, rgba(255,255,255,.50)); flex: 0 0 7px; }
+
+.mmfr-card { width: 100%; padding: 4px 0; border-radius: 24px; box-sizing: border-box; overflow: hidden; }
+.mmfr-note { padding: 16px 18px; margin-top: 12px; }
+.mmfr-note-t {
+  font-size: calc(14.5px / var(--tz,1)); line-height: 1.7;
+  color: var(--g_text, #fff); font-weight: 500;
+}
+.mmfr-step { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 18px; box-sizing: border-box; }
+.mmfr-num {
+  flex: 0 0 24px; width: 24px; height: 24px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--g_primary, #4E8CFF); color: var(--g_on_primary, #fff);
+  font-size: 13px; font-weight: 700;
+}
+.mmfr-stxt { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.mmfr-stxt b {
+  font-size: calc(17px / var(--tz,1)); font-weight: 600; line-height: 1.35;
+  color: var(--g_text, #fff); max-width: 100%;
+}
+.mmfr-stxt span {
+  font-size: calc(13.5px / var(--tz,1)); line-height: 1.5;
+  color: var(--g_sub, rgba(255,255,255,.68)); margin-top: 3px; max-width: 100%;
+}
+.mmfr-btns { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 18px; }
+.mmfr-btn {
+  width: 100%; height: 50px; border-radius: 25px; border: 1px solid var(--g_rim, rgba(255,255,255,.28));
+  background: var(--g_ctl, rgba(255,255,255,.12)); color: var(--g_text, #fff);
+  font-family: inherit; font-size: calc(16px / var(--tz,1)); font-weight: 700; cursor: pointer;
+  -webkit-appearance: none; appearance: none; transition: transform .12s ease, opacity .12s ease;
+}
+.mmfr-btn:active { transform: scale(.985); opacity: .92; }
+.mmfr-btn.primary {
+  background: var(--g_primary, #4E8CFF); border-color: var(--g_primary, #4E8CFF);
+  color: var(--g_on_primary, #fff);
+}
+html.glass.light .mmfr-btn { background: rgba(255,255,255,.55); border-color: rgba(255,255,255,.75); color: #182431; }
+html.glass.light .mmfr-btn.primary { background: #0A59F7; border-color: #0A59F7; color: #fff; }
+
+/* 桌面宽屏：我的页 / 好友页内容限宽居中（与手机 390 的比例观感一致），背景仍铺满 */
+@media (min-width: 861px) {
+  .mm-head, .mm-body, .mmfr-wrap { max-width: 640px; margin-left: auto; margin-right: auto; }
+  .mmine { padding-top: 34px; }
+  /* 桌面由侧栏导航（Dock 收起，实测 .dockcol 高 0）：底部留白收短，避免关于卡下方空一大截 */
+  .mm-bottom { height: 36px; }
+}

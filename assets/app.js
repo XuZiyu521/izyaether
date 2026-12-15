@@ -91,9 +91,16 @@ const store = {
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const yuan = n => '¥' + Number(n || 0).toLocaleString('zh-CN', { maximumFractionDigits: 2 });
 function toast(msg) {
+  /* 2026-12-14 修：index 是 <div id="toast" class="toast">；原先只写 className='on' 把 .toast 基类冲掉 →
+     position fixed / 居中 / 底色全失效，toast 不可见。现在始终保留 .toast，只切 .on；
+     也不依赖 index 是否带 class（缺失时这里补上），隐藏时回到 .toast 基态。 */
   const el = document.getElementById('toast');
-  el.textContent = msg; el.className = 'on';
-  clearTimeout(window.__tt); window.__tt = setTimeout(function () { el.className = ''; }, 1800);
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('toast');
+  el.classList.add('on');
+  clearTimeout(window.__tt);
+  window.__tt = setTimeout(function () { el.classList.remove('on'); }, 1800);
 }
 function copyText(s) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -230,7 +237,14 @@ const IC = {
   editL: () => svg('<path d="M4 20 L4 16.2 L15.9 4.3 L19.7 8.1 L7.8 20 Z M13.6 6.6 L17.4 10.4"/>', 19, 1.8, 'currentColor'),
   tune: () => svg('<path d="M21 6 H16.2 M11.8 6 H3 M21 12 H10.2 M5.8 12 H3 M21 18 H18.2 M13.8 18 H3 M14 3.5 V8.5 M8 9.5 V14.5 M16 15.5 V20.5"/>', 18, 2, '#FFFFFF'),
   chevLW: () => svg('<path d="M15 5l-7 7 7 7"/>', 20, 2.4, '#FFFFFF'),
-  checkCur: () => svg('<path d="M4 12l5 5L20 6"/>', 15, 2.4, 'currentColor')
+  checkCur: () => svg('<path d="M4 12l5 5L20 6"/>', 15, 2.4, 'currentColor'),
+  /* 2026-12-14 晚 v2 库页：页头 44 玻璃圆钮 24px 线性图标（currentColor → 深色白 / 浅色墨）；收藏星 22px；返回 chevron 22 currentColor */
+  plusH: () => svg('<path d="M5 12H19M12 5V19"/>', 24, 2.4, 'currentColor'),
+  usersH: () => svg('<path d="M16 21 L16 19 A4 4 0 0 0 12 15 L6 15 A4 4 0 0 0 2 19 L2 21 M9 11 A4 4 0 1 0 9 3 A4 4 0 0 0 9 11 M22 21 L22 19 A4 4 0 0 0 19 15.13 M16 3.13 A4 4 0 0 1 16 10.88"/>', 24, 2.2, 'currentColor'),
+  tuneH: () => svg('<path d="M21 6 H16.2 M11.8 6 H3 M21 12 H10.2 M5.8 12 H3 M21 18 H18.2 M13.8 18 H3 M14 3.5 V8.5 M8 9.5 V14.5 M16 15.5 V20.5"/>', 24, 2.2, 'currentColor'),
+  trashH: () => svg('<path d="M3.8 6.6 L20.2 6.6 M9.4 6.6 L9.4 4.6 A1 1 0 0 1 10.4 3.6 L13.6 3.6 A1 1 0 0 1 14.6 4.6 L14.6 6.6 M5.6 6.6 L5.6 19.4 A1.9 1.9 0 0 0 7.5 21.3 L16.5 21.3 A1.9 1.9 0 0 0 18.4 19.4 L18.4 6.6 M10.1 10.4 L10.1 17.5 M13.9 10.4 L13.9 17.5"/>', 24, 2.0, 'currentColor'),
+  star22: (on) => svg('<path d="M12 3.6 L14.4 8.5 L19.8 9.3 L15.9 13.1 L16.8 18.5 L12 16 L7.2 18.5 L8.1 13.1 L4.2 9.3 L9.6 8.5 Z" fill="' + (on ? 'currentColor' : 'none') + '"/>', 22, 1.7, 'currentColor'),
+  chevL2: () => svg('<path d="M15 5l-7 7 7 7"/>', 22, 2.4, 'currentColor')
 };
 /* App PricingData.PRICE_UPDATED_AT（比价数据截至日，对比页副标题用） */
 const PRICE_UPDATED_AT = '2026-10-13';
@@ -692,41 +706,73 @@ function libQuota(selfCount, built) {
 /* ══════════ 锦囊页（2026-10-22 与 App LibraryPage 同一套：分组 / 推荐 / 目录式展开 / 分类行当目录 / 组内长按拖动） ══════════ */
 const SEC_ALL = '__all__', SEC_FAV = '__fav__', SEC_REC = '__rec__', SEC_MODE = '__secs__', TOPIC_P = 'topic:';
 const LS_LIB = { open: 'izy.lib_open', rec: 'izy.lib_rec', recPos: 'izy.lib_recpos' };
-function libOpenSecs() { return store.get(LS_LIB.open, [SEC_REC, SEC_FAV]); }
+/* 展开着的分组（v2 对齐手机 openSecs）：默认只展开「推荐」；收藏不再单独成组（旧存档里的 __fav__ 丢掉；
+ * 旧存档只开着 __fav__ 时兜底回默认 [推荐]，避免首屏没有任何组展开）。 */
+function libOpenSecs() {
+  const raw = store.get(LS_LIB.open, [SEC_REC]);
+  if (!Array.isArray(raw)) return [SEC_REC];
+  const out = raw.filter(function (k) { return k !== SEC_FAV; });
+  if (raw.length > 0 && out.length === 0) return [SEC_REC];
+  return out;
+}
 function libRecIds() { return store.get(LS_LIB.rec, DATA.defaultRecommend || []); }
 function libRecPos() { return store.get(LS_LIB.recPos, 0); }
-/* 库页固定头部（封面页头 + 搜索 + 分类行）。
- * 2026-12-14 与手机对齐：
- *   · 页头按钮顺序：＋ / 滑杆 Tune 工具菜单 / 收藏 / 回收站（最右，角标保留）；
- *   · 多选态整块换成专用页头（返回圆钮 + 多选分享 + 共 N 条 + 分享），隐藏搜索框；两套页头都在 DOM 里，
- *     用 .libwrap.selmode 切换显示，进出多选只切 class + 重绘卡片，列表滚动位不丢。 */
+/* 库页固定头部（v2，对齐手机 LibraryPage 当前）：
+ *   · 页头：大标题「锦囊」+ 右上 4 个 44 玻璃圆钮（＋ / 好友 / 滑杆 Tune / 回收站·角标）；搜索玻璃条；多选态换专用页头；
+ *   · 筛选行一行：全部 / 最近用过 / 收藏 / Prompt / Skill（选中主色胶囊）；旧分类胶囊行 / 「内置精选」/ Prompt-Skill 分段 / 页头收藏星全部去掉；
+ *   · 默认只展开「推荐」；收藏走收藏页签，不再进分组；列表 / 空态 / 长按拖 / 多选 / Tune / 包分享 / 400ms 防穿透保留。 */
+const LIB_TABS = [['all', 'lib.cat.all'], ['recent', 'lib.recent'], ['fav', 'lib.fav'], ['prompt', 'lib.type.prompt'], ['skill', 'lib.type.skill']];
+function libTabNow() {
+  if (S.favOnly) return 'fav';
+  if (S.libType === 'prompt') return 'prompt';
+  if (S.libType === 'skill') return 'skill';
+  if (S.cat === '__recent__') return 'recent';
+  return 'all';
+}
+function libTabsHTML() {
+  const cur = libTabNow();
+  return LIB_TABS.map(function (x) {
+    return `<button class="ltab${cur === x[0] ? ' on' : ''}" data-tab="${x[0]}" role="tab" aria-selected="${cur === x[0] ? 'true' : 'false'}">${esc(t(x[1]))}</button>`;
+  }).join('');
+}
+/* 只切页签高亮，不重绘整棵头部（点页签时滚动位/输入框焦点不丢） */
+function paintTabs() {
+  const box = document.getElementById('libtabs');
+  if (!box) return;
+  const cur = libTabNow();
+  box.querySelectorAll('.ltab').forEach(function (b) {
+    const on = b.dataset.tab === cur;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const onEl = box.querySelector('.ltab.on');
+  if (onEl && (onEl.offsetLeft < box.scrollLeft || onEl.offsetLeft + onEl.offsetWidth > box.scrollLeft + box.clientWidth)) {
+    box.scrollLeft = Math.max(0, onEl.offsetLeft - 16);
+  }
+}
 function libFixHTML() {
-  const built = (DATA.builtinPrompts || []).length;
-  const q = libQuota(selfCountNonFork(), built);
   const trashCount = store.get(LS.trash, []).length;
-  const white = function (s) { return s.replace(/stroke="[^"]*"/g, 'stroke="#FFFFFF"'); };
   const selN = S.selIds.length;
-  return `<div class="cover libcover tail"><img src="${esc(coverImgUrl())}" alt=""><div class="scrim"></div><div class="fblur"></div><div class="fade"></div>
-      <div class="libtop libnorm">
-        <div class="lt-l"><h1>${esc(t('tab.library'))}</h1>
-          <div class="libquota ${q.full ? 'full' : ''}"><span>${esc(q.txt)}</span>${q.full ? `<button class="upgrade" id="goPro">${esc(t('lib.pro.upgrade'))}</button>` : ''}</div></div>
-        <button class="gbtn" id="goImport" aria-label="+">${white(IC.plus())}</button>
-        <button class="gbtn ${S.toolsOpen ? 'on' : ''}" id="tuneBtn" aria-label="${esc(t('cat.title'))}" aria-haspopup="menu" aria-expanded="${S.toolsOpen ? 'true' : 'false'}">${white(IC.tune())}</button>
-        <button class="gbtn ${S.favOnly ? 'on' : ''}" id="favOnly" aria-label="${esc(t('lib.fav'))}">${IC.star(S.favOnly).replace(/#98A1A9/g, '#FFFFFF').replace(/#F5A623/g, '#FFD666')}</button>
-        <button class="gbtn" id="goTrash" aria-label="${esc(t('web.trash.entry'))}">${white(IC.trashL())}${trashCount ? `<i class="badge">${trashCount > 99 ? '99+' : trashCount}</i>` : ''}</button>
+  return `<div class="libhead2">
+      <div class="lh-top">
+        <h1>${esc(t('tab.library'))}</h1>
+        <button class="gbtn2" id="goImport" aria-label="+">${IC.plusH()}</button>
+        <button class="gbtn2" id="goFriends" aria-label="${esc(t('lib.social'))}">${IC.usersH()}</button>
+        <button class="gbtn2 ${S.toolsOpen ? 'on' : ''}" id="tuneBtn" aria-label="${esc(t('cat.title'))}" aria-haspopup="menu" aria-expanded="${S.toolsOpen ? 'true' : 'false'}">${IC.tuneH()}</button>
+        <button class="gbtn2" id="goTrash" aria-label="${esc(t('web.trash.entry'))}">${IC.trashH()}${trashCount ? `<i class="badge">${trashCount > 99 ? '99+' : trashCount}</i>` : ''}</button>
       </div>
-      <div class="selhead libsel">
-        <button class="selback" id="selBack" aria-label="${esc(t('common.back'))}">${IC.chevLW()}</button>
-        <div class="selttl"><b>${esc(t('lib.sel'))}</b><i id="selCount">${esc(t('lib.count', selN))}</i></div>
-        <button class="selshare" id="selShare">${esc(t('detail.share'))}</button>
-      </div>
+      <div class="search lib-search">${IC.searchL()}<input type="search" id="q" value="${esc(S.q)}" placeholder="${esc(t('lib.search'))}">
+        <span class="clear" id="qc"${S.q ? '' : ' style="display:none"'} role="button" aria-label="clear">${IC.close()}</span></div>
     </div>
-    <div class="search lib-search">${IC.searchL()}<input type="search" id="q" value="${esc(S.q)}" placeholder="${esc(t('lib.search'))}">
-      ${S.q ? `<span class="clear" id="qc">${IC.close()}</span>` : ''}</div>
-    <div class="catrow" id="catrow"><span class="catinner" id="cats"></span><span class="cathint">${esc(t('lib.cat.hint'))}</span></div>`;
+    <div class="selhead libsel">
+      <button class="selback" id="selBack" aria-label="back">${IC.chevL2()}</button>
+      <div class="selttl"><b>${esc(t('lib.sel'))}</b><i id="selCount">${esc(t('lib.count', selN))}</i></div>
+      <button class="selshare" id="selShare">${esc(t('detail.share'))}</button>
+    </div>
+    <div class="libtabs" id="libtabs" role="tablist">${libTabsHTML()}</div>`;
 }
 function viewLibrary() {
-  /* App LibraryPage：页头（封面 + 标题 + 按钮）、搜索、分类行固定，只有下面的列表滚动 */
+  /* App LibraryPage（v2）：页头（大标题 + 四圆钮）+ 搜索 + 五页签固定，只有下面的列表滚动 */
   return `<div class="libwrap${S.select ? ' selmode' : ''}">
     <div class="libfix" id="libfix">${libFixHTML()}</div>
     <div class="libscroll" id="libscroll"><div class="page libpage"><div id="list" class="plist"></div></div></div>
@@ -850,29 +896,8 @@ function openTools() {
 }
 function libHasFilter() { return !!(S.cat || S.q || S.favOnly || S.libType !== 'all'); }
 function libGrouped() { return S.cat === '' && !String(S.q || '').trim() && !S.favOnly && S.libType === 'all'; }
-function libTopRow(n) {
-  /* 多选态不提示「长按拖动」（此时拖拽已关），只显示条数 */
-  const hint = !S.select && n > 1 && !libHasFilter() && store.get(LS.order, []).length === 0;
-  return `<div class="libtoprow">
-    <span class="ltr-t">${esc(hint ? t(libGrouped() ? 'lib.group.hint' : 'price.reorder.hint') : t('lib.count', n))}</span>
-    ${libTypeSeg()}
-  </div>`;
-}
 function isGlass() { return document.documentElement.classList.contains('glass'); }
-/* 类型小分段（列表顶行右侧；经典与玻璃同一个控件） */
-function libTypeSeg() {
-  const skillCount = allPrompts().filter(function (p) { return p.type === 'skill'; }).length;
-  if (!(skillCount > 0 || S.libType !== 'all')) return '';
-  const types = ['all', 'prompt', 'skill'];
-  const glass = isGlass();
-  return `<span class="libtseg">
-      <span class="slider" style="transform:translateX(${types.indexOf(S.libType) * 100}%)"></span>
-      ${types.map(function (ty) {
-        const ic = ty === 'skill' ? (glass ? IC.zapW(10) : IC.zapW(10).replace('#FFFFFF', '#7B5CFF')) : (ty === 'prompt' ? IC.promptW(10, glass ? '#FFFFFF' : '#0A59F7') : '');
-        return `<button data-type="${ty}" class="${S.libType === ty ? 'on' : ''}">${ic}${esc(t('lib.type.' + ty))}</button>`;
-      }).join('')}
-    </span>`;
-}
+/* 旧「列表顶行条数 + Prompt/Skill 分段」已并入页签行（v2）；libTopRow / libTypeSeg 移除。 */
 /* 排序：收藏优先，其余按用户顺序（没拖过用 defaultOrder），都不在表里的按最近使用。
  * 2026-12-14（R162）：fork 的「我的版」用 originId 找原内置条目的顺序/推荐位，换新 id 后不丢位置。 */
 function libSort(list) {
@@ -929,16 +954,17 @@ function applyLibFilters(list) {
   }
   return list;
 }
-/* 分组：收藏组固定最前；推荐组在收藏之后第 recPos 个；题材组的先后 = 在用户顺序里第一次出现的位置，组内保持用户顺序 */
+/* 分组（v2 对齐手机 sections）：全部=目录分组 = 推荐 + 各题材。
+ *   · 不再有「收藏」组（收藏走顶部收藏页签，收藏条目仍留在各自题材组里）；
+ *   · 推荐组放在 recPos（默认 0=最前），推荐条目同时保留在各自题材组里（和手机一致）；
+ *   · 组标题不显示条数。 */
 function libSections(list) {
   const out = [], at = {};
   list.forEach(function (p) {
-    const k = p.fav ? SEC_FAV : realCatLabel(p);
-    if (at[k] === undefined) { at[k] = out.length; out.push({ key: k, title: k === SEC_FAV ? t('lib.fav') : k, items: [] }); }
+    const k = realCatLabel(p);
+    if (at[k] === undefined) { at[k] = out.length; out.push({ key: k, title: k, items: [] }); }
     out[at[k]].items.push(p);
   });
-  let head = 0;
-  if (at[SEC_FAV] !== undefined) { const f = out.splice(at[SEC_FAV], 1)[0]; out.unshift(f); head = 1; }
   const rec = libRecIds();
   const byId = {}, byOrigin = {};
   list.forEach(function (p) { byId[p.id] = p; if (p.originId) byOrigin[p.originId] = p; });
@@ -949,96 +975,106 @@ function libSections(list) {
     if (!pick && byOrigin[id]) pick = byOrigin[id];
     if (pick && !recSeen[pick.id]) { recSeen[pick.id] = 1; recItems.push(pick); }
   });
-  if (recItems.length) out.splice(head + Math.max(0, Math.min(libRecPos(), out.length - head)), 0, { key: SEC_REC, title: t('lib.group.rec'), items: recItems });
+  if (recItems.length) out.splice(Math.max(0, Math.min(libRecPos(), out.length)), 0, { key: SEC_REC, title: t('lib.group.rec'), items: recItems });
   return out;
 }
-/* 分组先后（不受筛选影响：用全部条目算），分类行的题材胶囊按它排 */
-function libTopicOrder() {
-  return libSections(libSort(allPrompts())).filter(function (s) { return s.key !== SEC_FAV; }).map(function (s) { return s.key; });
-}
-function chipLabel(x) {
-  if (x === '') return t('lib.cat.all');
-  if (x === '__recent__') return t('lib.recent');
-  if (x === '__builtin__') return t('lib.cat.builtinCat');
-  if (x === SEC_REC) return t('lib.group.rec');
-  if (x.indexOf(TOPIC_P) === 0) return x.substring(TOPIC_P.length);
-  return catLabel(x);
-}
-/* 分类行：筛选项（全部 / 最近用过 / 内置精选）在前，题材胶囊按下面分组的先后排；有分组没分类的题材补一个胶囊 */
-function libChipList() {
-  const c = libCats();
-  const topics = c.all.filter(function (x) { return x !== '__builtin__'; });
-  const order = libTopicOrder();
-  const have = topics.map(chipLabel);
-  order.forEach(function (k) {
-    if (k === SEC_REC) topics.push(SEC_REC);
-    else if (have.indexOf(k) < 0) topics.push(TOPIC_P + k);
-  });
-  const rank = function (x) { const i = order.indexOf(x === SEC_REC ? SEC_REC : chipLabel(x)); return i < 0 ? order.length + topics.indexOf(x) : i; };
-  topics.sort(function (a, b) { return rank(a) - rank(b); });
-  return ['', '__recent__', '__builtin__'].concat(topics);
-}
-function chipOn(x) { return libGrouped() ? (S.anchor || '') === x : S.cat === x; }
-function chipOfSec(key) {
-  if (!key || key === SEC_FAV) return '';
-  if (key === SEC_REC) return SEC_REC;
-  const list = libChipList();
-  for (let i = 0; i < list.length; i++) if (list[i] !== '' && list[i] !== '__recent__' && list[i] !== '__builtin__' && chipLabel(list[i]) === key) return list[i];
-  return '';
-}
-function onChip(x) {
-  /* 刚进多选 400ms 内的穿透点击忽略（手机 R172）；多选态点胶囊 = 退出多选并切到该筛选 */
+
+/* ══════════ 筛选页签（全部 / 最近用过 / 收藏 / Prompt / Skill） ══════════
+ * 状态沿用 S.cat / S.favOnly / S.libType：
+ *   全部 = cat'' + favOnly false + libType all（分组目录）；最近用过 = cat '__recent__'；
+ *   收藏 = favOnly true；Prompt/Skill = libType prompt/skill；后四者平铺。
+ * 点当前页签 = 只回顶；点别的 = 切换（收起展开卡片；若在多选态先退出多选）。
+ * 刚进多选 400ms 内忽略穿透点击（手机 R172）。 */
+function onTab(key) {
   if (Date.now() - (S.selAt || 0) < 400) return;
   if (S.select) exitSelect(false);
-  S.expId = ''; S.secMode = false;
-  const filterOnly = x === '__recent__' || x === '__builtin__';
-  const canGroup = !String(S.q || '').trim() && !S.favOnly && S.libType === 'all';
-  if (x === '' || (!filterOnly && canGroup)) {
-    const changed = S.cat !== '';
-    S.cat = ''; S.anchor = x; S.anchorLock = Date.now() + 900;
-    if (changed) paintPrompts(); else paintChips();
-    jumpToSec(x);
+  const cur = libTabNow();
+  if (key === cur) {
+    const sc = document.getElementById('libscroll');
+    if (sc && sc.scrollTop > 2) sc.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
-  S.cat = x; paintPrompts();
-  const sc = document.getElementById('libscroll'); if (sc) sc.scrollTop = 0;
-}
-function secTopIn(sc, el) { return el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop; }
-function jumpToSec(x) {
+  collapseExpandedCard();
+  S.secMode = false;
+  if (key === 'recent') { S.cat = '__recent__'; S.favOnly = false; S.libType = 'all'; }
+  else if (key === 'fav') { S.cat = ''; S.favOnly = true; S.libType = 'all'; }
+  else if (key === 'prompt') { S.cat = ''; S.favOnly = false; S.libType = 'prompt'; }
+  else if (key === 'skill') { S.cat = ''; S.favOnly = false; S.libType = 'skill'; }
+  else { S.cat = ''; S.favOnly = false; S.libType = 'all'; }
+  paintPrompts();
   const sc = document.getElementById('libscroll');
-  if (!sc) return;
-  S.anchorLock = Date.now() + 900;
-  if (x === '') { sc.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  const key = x === SEC_REC ? SEC_REC : chipLabel(x);
-  if (libOpenSecs().indexOf(key) < 0) { toggleSec(key, true); }
-  requestAnimationFrame(function () {
-    const el = sc.querySelector('.lsec[data-sec="' + CSS.escape(key) + '"]');
-    if (el) sc.scrollTo({ top: Math.max(0, secTopIn(sc, el) - 4), behavior: 'smooth' });
-  });
+  if (sc) sc.scrollTop = 0;
 }
-/* 列表滚动：当前所在的组 → 分类行高亮，高亮项滚出视野时把分类行带过去 */
-function syncAnchor() {
-  if (!libGrouped() || S.secMode || DRAG.on || Date.now() < (S.anchorLock || 0)) return;
-  const sc = document.getElementById('libscroll');
-  if (!sc) return;
-  let best = '';
-  sc.querySelectorAll('.lsec').forEach(function (el) { if (secTopIn(sc, el) <= sc.scrollTop + 24) best = el.dataset.sec; });
-  const c = chipOfSec(best);
-  if (c !== (S.anchor || '')) { S.anchor = c; paintChips(true); }
+/* 兼容旧入口（上轮旧分类胶囊 key → 新 5 页签；外部脚本/E2E 仍可调 onChip('__chip_fav__') 等） */
+function onChip(x) {
+  if (x === '__chip_fav__') return onTab('fav');
+  if (x === '__chip_prompt__') return onTab('prompt');
+  if (x === '__chip_skill__') return onTab('skill');
+  if (x === '__recent__' || x === '__builtin__') return onTab('recent');
+  return onTab('all');
 }
-function paintChips(reveal) {
-  const chips = document.getElementById('cats');
-  if (!chips) return;
-  chips.innerHTML = libChipList().map(function (x) {
-    return `<button class="cchip ${chipOn(x) ? 'on' : ''}" data-cat="${esc(x)}">${esc(chipLabel(x))}</button>`;
-  }).join('');
-  chips.querySelectorAll('[data-cat]').forEach(function (b) { b.onclick = function () { onChip(b.dataset.cat); }; });
-  const row = document.getElementById('catrow');
-  const on = chips.querySelector('.cchip.on');
-  if (row && on) {
-    if (reveal) row.scrollTo({ left: Math.max(0, on.offsetLeft - 40), behavior: 'smooth' });
-    else if (on.offsetLeft < row.scrollLeft || on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - 40);
+
+/* ══════════ 分组开合（v2）：点标题展开/收起 + 弹簧节奏近似（开 450ms / 合 600ms）+ 渐显 + 箭头同节奏 ══════════
+ * 收起时先把当前 DOM 的组高度从 scrollHeight 动画到 0，结束后再重绘；展开时先重绘再量高、从 0 动画到 scrollHeight。
+ * 箭头（.lsarrow）由 CSS transition 驱动（.lsechead.open .lsarrow 开 450ms；基础态合 600ms），首开/收起时用内联起始帧补动画。 */
+const SEC_TIMERS = {};
+function secParts(key) {
+  const secs = document.querySelectorAll('#list section.lsec');
+  for (let i = 0; i < secs.length; i++) {
+    if (secs[i].dataset.sec === key) {
+      return { sec: secs[i], head: secs[i].querySelector('.lsechead'), grp: secs[i].querySelector('.pgroup') };
+    }
   }
+  return null;
+}
+function animateGroupOpen(key) {
+  const p = secParts(key);
+  if (!p || !p.grp) return;
+  const g = p.grp;
+  const arr = p.head ? p.head.querySelector('.lsarrow') : null;
+  const h = g.scrollHeight;
+  if (arr) { arr.style.transition = 'none'; arr.style.transform = 'rotate(-90deg)'; }
+  g.style.overflow = 'hidden';
+  g.style.maxHeight = '0px';
+  g.style.opacity = '0';
+  void g.offsetHeight;
+  g.style.transition = 'max-height 450ms cubic-bezier(0.22, 1.05, 0.36, 1), opacity 300ms ease-out';
+  g.style.maxHeight = h + 'px';
+  g.style.opacity = '1';
+  if (arr) { arr.style.transition = 'transform 450ms cubic-bezier(0.22, 1.05, 0.36, 1)'; arr.style.transform = 'rotate(0deg)'; }
+  if (SEC_TIMERS[key]) clearTimeout(SEC_TIMERS[key]);
+  SEC_TIMERS[key] = setTimeout(function () {
+    delete SEC_TIMERS[key];
+    if (libOpenSecs().indexOf(key) < 0) return;
+    if (g.isConnected) { g.style.maxHeight = ''; g.style.overflow = ''; g.style.transition = ''; g.style.opacity = ''; }
+    if (arr && arr.isConnected) { arr.style.transition = ''; arr.style.transform = ''; }
+  }, 480);
+}
+function animateGroupClose(key) {
+  const p = secParts(key);
+  if (!p) { paintPrompts(); return; }
+  const g = p.grp;
+  const arr = p.head ? p.head.querySelector('.lsarrow') : null;
+  if (arr) { arr.style.transition = 'none'; arr.style.transform = 'rotate(0deg)'; }
+  if (p.head) p.head.classList.remove('open');
+  if (!g) { paintPrompts(); return; }
+  const h = g.scrollHeight;
+  g.style.overflow = 'hidden';
+  g.style.transition = 'none';
+  g.style.maxHeight = h + 'px';
+  g.style.opacity = '1';
+  void g.offsetHeight;
+  g.style.transition = 'max-height 600ms cubic-bezier(0.25, 0.9, 0.3, 1), opacity 320ms ease-out';
+  g.style.maxHeight = '0px';
+  g.style.opacity = '0';
+  if (arr) { arr.style.transition = 'transform 600ms cubic-bezier(0.25, 0.9, 0.3, 1)'; arr.style.transform = 'rotate(-90deg)'; }
+  if (SEC_TIMERS[key]) clearTimeout(SEC_TIMERS[key]);
+  SEC_TIMERS[key] = setTimeout(function () {
+    delete SEC_TIMERS[key];
+    if (libOpenSecs().indexOf(key) >= 0) return;
+    const cur = secParts(key);
+    if (cur && cur.grp) paintPrompts();
+  }, 620);
 }
 function toggleSec(key, open) {
   /* 刚进多选的穿透点击：别把组标题点开/收起（R172，手机同款 400ms） */
@@ -1046,18 +1082,27 @@ function toggleSec(key, open) {
   const cur = libOpenSecs();
   const want = open !== undefined ? open : cur.indexOf(key) < 0;
   if (want === (cur.indexOf(key) >= 0)) return;
-  store.set(LS_LIB.open, want ? cur.concat([key]) : cur.filter(function (k) { return k !== key; }));
-  S.expId = '';
-  paintPrompts();
+  if (SEC_TIMERS[key]) { clearTimeout(SEC_TIMERS[key]); delete SEC_TIMERS[key]; }
+  /* 切组时收起展开的卡片（对齐手机 toggleSec 里 expandedId=''） */
+  collapseExpandedCard();
+  if (want) {
+    store.set(LS_LIB.open, cur.concat([key]));
+    paintPrompts();
+    animateGroupOpen(key);
+  } else {
+    store.set(LS_LIB.open, cur.filter(function (k) { return k !== key; }));
+    animateGroupClose(key);
+  }
 }
 const DISCLOSE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9.5L12 15.5L19 9.5"/></svg>';
+/* 组标题（v2）：箭头在左、标题在右，不显示条数 */
 function secHeadHTML(s, first) {
   const open = libOpenSecs().indexOf(s.key) >= 0;
   return `<div class="lsechead ${open ? 'open' : ''} ${first ? 'first' : ''}" data-head="${esc(s.key)}">
-    <span class="lst">${esc(s.title)}</span><span class="lsn">${s.items.length}</span><span class="lsarrow">${DISCLOSE}</span></div>`;
+    <span class="lsarrow">${DISCLOSE}</span><span class="lst">${esc(s.title)}</span></div>`;
 }
 function paintPrompts() {
-  paintChips();
+  paintTabs();
   const box = document.getElementById('list');
   if (!box) return;
   const list = libFiltered();
@@ -1075,17 +1120,18 @@ function paintPrompts() {
     return;
   }
   const grouped = libGrouped();
+  /* 整理分组（长按组标题进入）：组排序列表（含推荐；v2 不再有收藏组） */
   if (grouped && S.secMode && !S.select) {
-    const secs = libSections(list).filter(function (s) { return s.key !== SEC_FAV; });
+    const secs = libSections(list);
     box.innerHTML = `<div class="libtoprow secmodetop"><span class="ltr-t">${esc(t('lib.group.sort'))}</span><button class="secdone" id="secDone">${esc(t('lib.group.done'))}</button></div>
       <div class="secrows">${secs.map(function (s) {
-        return `<div class="secrow" data-key="${esc(s.key)}"><span class="lst">${esc(s.title)}</span><span class="lsn">${s.items.length}</span><span class="grip"><i></i><i></i><i></i></span></div>`;
+        return `<div class="secrow" data-key="${esc(s.key)}"><span class="lst">${esc(s.title)}</span><span class="grip"><i></i><i></i><i></i></span></div>`;
       }).join('')}</div>`;
     document.getElementById('secDone').onclick = function () { S.secMode = false; S.anchor = ''; paintPrompts(); const sc = document.getElementById('libscroll'); if (sc) sc.scrollTop = 0; };
     attachDrag(box.querySelector('.secrows'), '.secrow', function (keys) { commitSecs(keys); });
     return;
   }
-  let html = libTopRow(list.length);
+  let html = '';
   if (grouped) {
     const open = libOpenSecs();
     html += libSections(list).map(function (s, i) {
@@ -1096,16 +1142,11 @@ function paintPrompts() {
     html += `<div class="pgroup" data-sec="${SEC_ALL}">${list.map(function (p) { return promptCard(p, SEC_ALL); }).join('')}</div>`;
   }
   box.innerHTML = html;
-  box.querySelectorAll('.libtseg button').forEach(function (b) {
-    b.onclick = function () {
-      if (S.select && Date.now() - (S.selAt || 0) < 400) return;
-      S.libType = b.dataset.type; paintPrompts();
-    };
-  });
   box.querySelectorAll('[data-fav]').forEach(function (b) {
     b.onclick = function (e) { e.stopPropagation(); if (S.select) return; favToggle(b.dataset.fav); };
   });
   bindCardTap(box, list);
+  syncExpandedCard(box);
   /* 多选态关闭长按拖动：点卡片任意处 = 勾选/取消，避免拖动抢手势（对齐手机 selectMode） */
   if (!S.select) {
     box.querySelectorAll('.pgroup[data-sec]').forEach(function (g) {
@@ -1113,15 +1154,15 @@ function paintPrompts() {
       attachDrag(g, '.pcard', function (ids) { commitCards(sec, ids); });
     });
   }
-  /* 组标题：点 = 展开 / 收起；长按 = 整理分组（收藏组固定最前，不参与；多选态 / 刚进多选 400ms 内不触发） */
+  /* 组标题：点 = 展开 / 收起；长按 = 整理分组（推荐也可一起排；多选态 / 刚进多选 400ms 内不触发） */
   box.querySelectorAll('[data-head]').forEach(function (h) {
     let timer = null, longed = false;
     h.addEventListener('pointerdown', function () {
       longed = false;
       if (S.select && Date.now() - (S.selAt || 0) < 400) return;
       timer = setTimeout(function () {
-        if (h.dataset.head === SEC_FAV || S.select) return;
-        longed = true; S.secMode = true; S.expId = ''; navVibrate(10);
+        if (S.select) return;
+        longed = true; S.secMode = true; collapseExpandedCard(); navVibrate(10);
         const sc = document.getElementById('libscroll'); if (sc) sc.scrollTop = 0;
         S.anchor = ''; paintPrompts();
       }, 450);
@@ -1192,6 +1233,120 @@ function goEditRecord(p) {
 }
 /* App onCardRelease：Skill（长工作流）→ 进详情；Prompt → 原地展开（填变量 / 复制 / 发送），再点收起。同一时间只展开一张（按「组|id」区分：推荐组里和题材组里是两张卡）。
  * 多选态：点卡片任意处切换勾选（不改展开、不进详情）；刚进多选 400ms 内忽略穿透点击（R172）。 */
+/* ── 卡片展开 / 收起动画（v2）：开 ~450ms、合 ~600ms（对齐手机弹簧节奏近似），带透明渐显 + 轻微上浮；
+ *    pexp 始终在 DOM 里（Prompt 卡），收起时 max-height:0 / opacity:0 / visibility:hidden，点卡只切 class + 内联动画，不重绘列表。 */
+const FOLD_OPEN_MS = 450;
+const FOLD_CLOSE_MS = 600;
+const FOLD_OPEN_CSS = '450ms cubic-bezier(0.22, 1.05, 0.36, 1)';
+const FOLD_CLOSE_CSS = '600ms cubic-bezier(0.25, 0.9, 0.3, 1)';
+function fillCardInputs(el, p) {
+  el.querySelectorAll('.pexp input[data-var]').forEach(function (inp) {
+    inp.value = S.expVals[inp.dataset.var] || '';
+  });
+}
+function openCard(el, p) {
+  const pexp = el.querySelector('.pexp');
+  if (!pexp) { el.classList.add('open'); return; }
+  if (el.__expTimer) { clearTimeout(el.__expTimer); el.__expTimer = 0; }
+  fillCardInputs(el, p);
+  el.classList.add('open');
+  const abs = el.querySelector('.pabs');
+  if (abs) abs.classList.add('l3');
+  pexp.style.visibility = 'visible';
+  pexp.style.pointerEvents = 'auto';
+  pexp.style.overflow = 'hidden';
+  pexp.style.transition = 'none';
+  pexp.style.maxHeight = '0px';
+  pexp.style.opacity = '0';
+  pexp.style.marginTop = '0px';
+  pexp.style.transform = 'translateY(-8px)';
+  void pexp.offsetHeight;
+  const h = pexp.scrollHeight;
+  pexp.style.transition = 'max-height ' + FOLD_OPEN_CSS + ', opacity 300ms ease-out, margin-top ' + FOLD_OPEN_CSS + ', transform ' + FOLD_OPEN_CSS;
+  pexp.style.maxHeight = h + 'px';
+  pexp.style.opacity = '1';
+  pexp.style.marginTop = '4px';
+  pexp.style.transform = 'translateY(0)';
+  el.__expTimer = setTimeout(function () {
+    el.__expTimer = 0;
+    if (!el.classList.contains('open')) return;
+    pexp.style.maxHeight = 'none';
+    pexp.style.overflow = 'visible';
+    pexp.style.transition = '';
+    pexp.style.transform = '';
+  }, FOLD_OPEN_MS + 40);
+}
+function closeCard(el) {
+  const pexp = el.querySelector('.pexp');
+  el.classList.remove('open');
+  if (!pexp) return;
+  if (el.__expTimer) { clearTimeout(el.__expTimer); el.__expTimer = 0; }
+  const h = pexp.scrollHeight;
+  pexp.style.visibility = 'visible';
+  pexp.style.pointerEvents = 'none';
+  pexp.style.overflow = 'hidden';
+  pexp.style.transition = 'none';
+  pexp.style.maxHeight = h + 'px';
+  pexp.style.opacity = '1';
+  pexp.style.marginTop = '4px';
+  pexp.style.transform = 'translateY(0)';
+  void pexp.offsetHeight;
+  pexp.style.transition = 'max-height ' + FOLD_CLOSE_CSS + ', opacity 320ms ease-out, margin-top ' + FOLD_CLOSE_CSS + ', transform ' + FOLD_CLOSE_CSS;
+  pexp.style.maxHeight = '0px';
+  pexp.style.opacity = '0';
+  pexp.style.marginTop = '0px';
+  pexp.style.transform = 'translateY(-8px)';
+  el.__expTimer = setTimeout(function () {
+    el.__expTimer = 0;
+    if (el.classList.contains('open')) return;
+    pexp.style.visibility = 'hidden';
+    pexp.style.maxHeight = '';
+    pexp.style.marginTop = '';
+    pexp.style.opacity = '';
+    pexp.style.transition = '';
+    pexp.style.transform = '';
+    pexp.style.overflow = '';
+    const abs = el.querySelector('.pabs');
+    if (abs) abs.classList.remove('l3');
+  }, FOLD_CLOSE_MS + 20);
+}
+/* 切组/换页签等多处要立即收掉展开卡（不播收起动画；对齐手机 expandedId=''） */
+function collapseExpandedCard() {
+  if (!S.expId) return;
+  S.expId = ''; S.expVals = {};
+  const el = document.querySelector('#list .pcard.open');
+  if (!el) return;
+  if (el.__expTimer) { clearTimeout(el.__expTimer); el.__expTimer = 0; }
+  el.classList.remove('open');
+  const abs = el.querySelector('.pabs');
+  if (abs) abs.classList.remove('l3');
+  const pexp = el.querySelector('.pexp');
+  if (pexp) {
+    pexp.style.transition = ''; pexp.style.maxHeight = ''; pexp.style.opacity = '';
+    pexp.style.marginTop = ''; pexp.style.visibility = ''; pexp.style.pointerEvents = '';
+    pexp.style.overflow = ''; pexp.style.transform = '';
+  }
+}
+/* 重绘后把 S.expId 对应的卡直接置为展开终态（不播动画；例如点星标/搜索后原地保留展开） */
+function syncExpandedCard(box) {
+  if (!S.expId) return;
+  const el = box.querySelector('.pcard.open');
+  if (!el) return;
+  const pexp = el.querySelector('.pexp');
+  if (!pexp) return;
+  fillCardInputs(el, S.expVals);
+  const abs = el.querySelector('.pabs');
+  if (abs) abs.classList.add('l3');
+  pexp.style.visibility = 'visible';
+  pexp.style.pointerEvents = 'auto';
+  pexp.style.maxHeight = 'none';
+  pexp.style.opacity = '1';
+  pexp.style.marginTop = '4px';
+  pexp.style.overflow = 'visible';
+  pexp.style.transform = 'none';
+}
+/* App onCardRelease：Skill（长工作流）→ 进详情；Prompt → 原地展开（填变量 / 复制 / 发送），再点收起。同一时间只展开一张（按「组|id」区分）。
+ * 多选态：点卡片任意处切换勾选（不改展开、不进详情）；刚进多选 400ms 内忽略穿透点击（R172）。 */
 function bindCardTap(box, list) {
   const byId = {};
   list.forEach(function (p) { byId[p.id] = p; });
@@ -1209,9 +1364,16 @@ function bindCardTap(box, list) {
       if (e.target.closest('button,input,.pexp')) return;
       if (p.type === 'skill') { goHash('library/detail/' + encodeURIComponent(p.id)); return; }
       const k = el.dataset.sec + '|' + p.id;
-      if (S.expId !== k) S.expVals = prefillVars(p);
-      S.expId = S.expId === k ? '' : k;
-      paintPrompts();
+      if (S.expId === k) {
+        closeCard(el);
+        S.expId = ''; S.expVals = {};
+      } else {
+        const prev = box.querySelector('.pcard.open');
+        if (prev && prev !== el) closeCard(prev);
+        S.expId = k;
+        S.expVals = prefillVars(p);
+        openCard(el, p);
+      }
     };
   });
   box.querySelectorAll('.pexp input[data-var]').forEach(function (inp) {
@@ -1253,10 +1415,12 @@ function previewOf(content) {
   }
   return out.length > 0 ? out.join(' ') : String(content || '');
 }
-/* Prompt 卡（App PromptCard 收紧版：28 类型方块 + 标题 15 + 一行预览 12 + 灰色信息行 10.5；经典与玻璃同一尺寸）
- * 2026-12-14 与手机同步：
- *   · 右侧普通态 = 上收藏星 + 下「改」19px 铅笔（命中区 36×36，data-edit）；多选态 = 独立 28px 勾选圆（隐藏星标/铅笔）；
- *   · meta 行 = [我的版] · 题材(·模型) · 来源（内置 srcShort / 自建·我的版 originSrc 短标） · 使用统计 · N 个变量，不出现两个来源。 */
+/* Prompt 卡（App PromptCard 收紧版：28 类型方块 + 标题 15 + 一行预览 12 + 灰色信息行 10.5；玻璃深浅同一尺寸）
+ * 2026-12-14 晚 v2 与手机对齐：
+ *   · 右侧普通态 = 上收藏星 22px（IC.star22，星色走 token）+ 下「改」19px 铅笔（命中区 36×36，data-edit）；多选态 = 独立 28px 勾选圆；
+ *   · 卡片高度不变：动作列 28+36=64 ≤ 文字列 66；
+ *   · meta 行 = [我的版] · 题材(·模型) · 来源 / 使用统计 · N 个变量（来源不重复）；
+ *   · Prompt 卡始终带 .pexp（收起态 max-height:0 隐藏），展开/收起走 CSS transition（开 450 / 合 600ms，见 openCard/closeCard）。 */
 function promptCard(p, sec) {
   const isSkill = p.type === 'skill';
   const fav = !!p.fav;
@@ -1275,9 +1439,16 @@ function promptCard(p, sec) {
   const right = sel
     ? `<span class="psel ${selOn ? 'on' : ''}" aria-hidden="true">${selOn ? IC.checkCur() : ''}</span>`
     : `<span class="pacts">
-        <button class="pstar ${fav ? 'on' : ''}" data-fav="${esc(p.id)}" aria-label="${esc(t('lib.fav'))}">${IC.star(fav)}</button>
+        <button class="pstar ${fav ? 'on' : ''}" data-fav="${esc(p.id)}" aria-label="${esc(t('lib.fav'))}">${IC.star22(fav)}</button>
         <button class="pedit" data-edit="${esc(p.id)}" aria-label="${esc(t('edit.change'))}" title="${esc(t('edit.change'))}">${IC.editL()}</button>
       </span>`;
+  /* 多选态不渲染展开区（对齐手机 selectMode 下 PromptCard 不挂展开内容）；退出多选重绘补回 */
+  const pexp = (isSkill || sel) ? '' : `<div class="pexp" aria-hidden="${open ? 'false' : 'true'}">
+      ${vars.map(function (v) { return `<label class="pvrow"><span>${esc(v)}</span><input data-var="${esc(v)}" value="${esc(S.expVals[v] || '')}" placeholder="${esc(t('detail.fill.hint', v))}"></label>`; }).join('')}
+      <div class="pbtns"><button class="pb main" data-act="copy" data-id="${esc(p.id)}">${esc(t('lib.card.copy'))}</button>
+        <button class="pb" data-act="send" data-id="${esc(p.id)}">${esc(t('lib.card.send'))}</button>
+        <button class="pb" data-act="detail" data-id="${esc(p.id)}">${esc(t('lib.card.detail'))}</button></div>
+    </div>`;
   return `<div class="pcard ${open ? 'open' : ''}${sel ? ' sel' : ''}${selOn ? ' onsel' : ''}" data-id="${esc(p.id)}" data-sec="${esc(sec)}">
     <div class="prow">
       <span class="pbadge ${isSkill ? 'skill' : ''}">${isSkill ? IC.zapW(14) : IC.promptW(14)}</span>
@@ -1288,12 +1459,7 @@ function promptCard(p, sec) {
       </div>
       ${right}
     </div>
-    ${open ? `<div class="pexp">
-      ${vars.map(function (v) { return `<label class="pvrow"><span>${esc(v)}</span><input data-var="${esc(v)}" value="${esc(S.expVals[v] || '')}" placeholder="${esc(t('detail.fill.hint', v))}"></label>`; }).join('')}
-      <div class="pbtns"><button class="pb main" data-act="copy" data-id="${esc(p.id)}">${esc(t('lib.card.copy'))}</button>
-        <button class="pb" data-act="send" data-id="${esc(p.id)}">${esc(t('lib.card.send'))}</button>
-        <button class="pb" data-act="detail" data-id="${esc(p.id)}">${esc(t('lib.card.detail'))}</button></div>
-    </div>` : ''}
+    ${pexp}
   </div>`;
 }
 /* 变量提取（App VarParser.extract：{{变量名}}，按出现顺序去重） */
@@ -1361,13 +1527,15 @@ function commitCards(sec, ids) {
   }
   paintPrompts();
 }
+/* 整理分组落盘（v2）：keys = 组标题顺序（含推荐；无收藏组）。
+ * 推荐组只改 recPos；题材组顺序并回全局顺序（推荐组条目同时在各题材组里，不重复计入）。 */
 function commitSecs(keys) {
   const secs = libSections(libFiltered());
   const byKey = {};
-  let full = [];
-  secs.forEach(function (s) { byKey[s.key] = s.items.map(function (p) { return p.id; }); if (s.key === SEC_FAV) full = full.concat(byKey[s.key]); });
+  secs.forEach(function (s) { if (s.key !== SEC_REC) byKey[s.key] = s.items.map(function (p) { return p.id; }); });
   const rp = keys.indexOf(SEC_REC);
   if (rp >= 0) store.set(LS_LIB.recPos, rp);
+  let full = [];
   keys.forEach(function (k) { if (k !== SEC_REC) full = full.concat(byKey[k] || []); });
   store.set(LS.order, mergeOrder(full));
   paintPrompts();
@@ -1410,20 +1578,30 @@ function delPrompt(id) {
   toast(t('trash.moved'));
   paintPrompts();
 }
-/* 分类行长按进分类管理：定时器/文档级 mouseup 只绑一次（原先每次 render 都往 document 叠一个 mouseup） */
+/* 筛选行长按进分类管理：定时器/文档级 mouseup 只绑一次（原先每次 render 都往 document 叠一个 mouseup） */
 let CAT_LONG_TIMER = null;
 let CAT_LONG_DOC = false;
 function bindLibrary() {
   const q = document.getElementById('q');
-  if (q) q.oninput = function () { S.q = q.value; paintPrompts(); };
   const qc = document.getElementById('qc');
-  if (qc) qc.onclick = function () { S.q = ''; render(); };
-  const fav = document.getElementById('favOnly');
-  if (fav) fav.onclick = function () { S.favOnly = !S.favOnly; render(); };
-  const gp = document.getElementById('goPro'); if (gp) gp.onclick = function () { navTo('mine'); setTimeout(openPlans, 60); };
-  const gt = document.getElementById('goTrash'); if (gt) gt.onclick = function () { navTo('library/trash'); };
-  const gi = document.getElementById('goImport'); if (gi) gi.onclick = function () { navTo('library/import'); };
-  /* 页头滑杆 Tune：工具菜单（分类管理 / 多选分享） */
+  const syncQc = function () { if (qc) qc.style.display = (q && q.value) ? '' : 'none'; };
+  if (q) q.oninput = function () { S.q = q.value; syncQc(); paintPrompts(); };
+  if (qc) qc.onclick = function () {
+    /* 只清关键词并重绘列表（对齐手机：X 只清 keyword + reload，不重绘页头、不丢滚动） */
+    S.q = '';
+    if (q) { q.value = ''; q.focus(); }
+    syncQc();
+    paintPrompts();
+  };
+  syncQc();
+  /* 页头四圆钮（v2 对齐手机）：＋ / 好友 / 滑杆 Tune / 回收站（角标） */
+  const gi = document.getElementById('goImport');
+  if (gi) gi.onclick = function () { navTo('library/import'); };
+  const gf = document.getElementById('goFriends');
+  if (gf) gf.onclick = function () { navTo('mine/friends'); };
+  const gt = document.getElementById('goTrash');
+  if (gt) gt.onclick = function () { navTo('library/trash'); };
+  /* 滑杆 Tune：工具菜单（分类管理 / 多选分享） */
   const tb = document.getElementById('tuneBtn');
   if (tb) tb.onclick = function (e) { e.stopPropagation(); openTools(); };
   /* 多选专用页头：返回圆钮（退出多选）/ 分享（导出组包） */
@@ -1431,11 +1609,13 @@ function bindLibrary() {
   if (sb) sb.onclick = function () { exitSelect(false); };
   const ss = document.getElementById('selShare');
   if (ss) ss.onclick = function () { shareSelected(); };
-  const sc = document.getElementById('libscroll');
-  if (sc) sc.addEventListener('scroll', syncAnchor, { passive: true });
-  // App categoryRow 长按 → 分类管理页
-  const cr = document.querySelector('.catrow');
-  if (cr) {
+  /* 筛选页签：全部 / 最近用过 / 收藏 / Prompt / Skill */
+  const tabs = document.getElementById('libtabs');
+  if (tabs) tabs.querySelectorAll('.ltab').forEach(function (b) {
+    b.onclick = function () { onTab(b.dataset.tab); };
+  });
+  // 筛选行长按 → 分类管理页（手机 glassCategoryRow 同款；多选态/刚进多选 400ms 内不触发）
+  if (tabs) {
     const startLong = function () {
       clearTimeout(CAT_LONG_TIMER);
       CAT_LONG_TIMER = setTimeout(function () {
@@ -1443,10 +1623,10 @@ function bindLibrary() {
         goHash('library/cats');
       }, 550);
     };
-    cr.addEventListener('touchstart', startLong, { passive: true });
-    cr.addEventListener('touchmove', function () { clearTimeout(CAT_LONG_TIMER); }, { passive: true });
-    cr.addEventListener('touchend', function () { clearTimeout(CAT_LONG_TIMER); });
-    cr.addEventListener('mousedown', startLong);
+    tabs.addEventListener('touchstart', startLong, { passive: true });
+    tabs.addEventListener('touchmove', function () { clearTimeout(CAT_LONG_TIMER); }, { passive: true });
+    tabs.addEventListener('touchend', function () { clearTimeout(CAT_LONG_TIMER); });
+    tabs.addEventListener('mousedown', startLong);
   }
   if (!CAT_LONG_DOC) {
     CAT_LONG_DOC = true;
