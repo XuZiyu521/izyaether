@@ -1015,7 +1015,7 @@ function onChip(x) {
 }
 
 /* ══════════ 分组开合（v2.1，2026-12-14 用户：目录开合太卡，改成 App 版）══════════
- * 对齐手机 LibraryPage / Motion 的弹簧开合（手机：开 spring 0.28/0.81 ≈ 450ms、合 0.24/0.88；退场更快）：
+ * 对齐手机 LibraryPage / Motion 的弹簧开合（手机实测：开 ≈ 450ms、合退场更快；本页开 450ms / 合 430ms，弹簧形状轻微回弹）：
  *   · rAF 闭式弹簧算进度（非 CSS max-height 过渡）：每帧只写该组 height + opacity + 箭头旋转，带轻微回弹；可反向打断（从当前高度接续）。
  *   · 只改该组 DOM：开 = 只插入该组卡片并绑定事件（不重绘整张列表）；合 = 动画结束只移除该组。开启前先以 height:0 挂载，避免整组先闪一帧。
  *   · 开合中给该组加 .folding：CSS 临时关掉卡片 backdrop-filter（手机原生玻璃不卡，网页每帧重采样模糊才是卡的主因），结束恢复。
@@ -1038,7 +1038,9 @@ function foldDurationMs(cfg) {
   for (; t < 1.0; t += 0.004) { if (Math.abs(1 - f(t)) < 0.004) break; }
   return Math.max(cfg.min, Math.min(cfg.max, Math.round(t * 1000)));
 }
-const FOLD_DUR = { open: foldDurationMs(FOLD_CFG.open), close: foldDurationMs(FOLD_CFG.close) };
+/* 总时长对齐手机实测：展开约 450ms（弹簧开着落稳）；收起退场更快 430ms（手机合 spring 0.24/0.88，实测窗口 678ms 里含 650ms clip 清理）。
+ * 曲线形状仍由 FOLD_CFG 的响应/阻尼决定（轻微回弹），dur 只拉伸时间轴。 */
+const FOLD_DUR = { open: 450, close: 430 };
 const SEC_ANIM = {};
 function foldReduced() { return !!(REDUCED_MOTION && REDUCED_MOTION.matches); }
 function secParts(key) {
