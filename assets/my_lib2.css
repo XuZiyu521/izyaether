@@ -239,3 +239,13 @@ html.glass .tmdiv{background:var(--g_line)}
   html.glass .libwrap .search.lib-search{margin-top:12px; padding:0 12px 0 16px}
   .libtabs{padding-left:10px; padding-right:10px}
 }
+
+/* ══════════ 目录开合（v2.1，App 版弹簧）：JS 在开合中的组上加 .folding ══════════
+   只对正在开合的组临时关掉卡片 backdrop-filter（手机原生玻璃不卡；网页每帧重采样模糊是卡的主因），结束立即恢复；
+   高度/透明度/箭头由 rAF 弹簧逐帧写（见 app.js foldSection），不再走 CSS max-height 过渡。 */
+.plist.folding .pcard{
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  transition:none !important;
+}
+.lsec.folding .pgroup{will-change:height, opacity}

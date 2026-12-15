@@ -2,7 +2,7 @@
    izyAether Web · 外观 / 外壳 JS（websync2 2026-12-14）
    职责（契约 §0.1 / §0.2 / §1）：
      · 风格唯一：沉浸玻璃（html.glass 恒开；不再有经典 / izy.style 忽略）；
-     · 外观只有 深色 / 浅色：izy.theme 未设置或旧值 'system' → 按 prefers-color-scheme 解析；
+     · 外观只有 深色 / 浅色：**默认深色**（对齐手机默认深色）；选了就持久化；旧值 'system' 也按默认深色；
        选了持久化 'dark' | 'light'；根 class = html.glass.dark / html.glass.light（html.dark 保留兼容旧 CSS）；
      · 背景：深色 = 当前封面（cover_N / 自定义照片）+ 按亮度压暗（复用 measureTone）；
              浅色 = 浅色封面 cover_light_N（自定义照片用原图 + 重白柔化 veil，见 my_theme.css）；
@@ -35,7 +35,8 @@
     } catch (e) { /* 存盘失败：本次运行内仍生效 */ }
   }
 
-  /* ── 主题解析：只有 dark / light；未设置或旧 'system' 按系统解析 ── */
+  /* ── 主题解析：只有 dark / light；**默认深色**（2026-12-14 用户：默认打开应为深色）；
+     未设置或旧 'system' 一律按深色；只有明确选过「浅色」才走浅色。 ── */
   function storedMode() {
     var v = readKey(KEY_THEME, null);
     return (v === 'dark' || v === 'light' || v === 'system') ? v : null;
@@ -45,8 +46,8 @@
   }
   function resolvedMode() {
     var v = storedMode();
-    if (v === 'dark' || v === 'light') return v;
-    return systemDark() ? 'dark' : 'light';
+    if (v === 'light') return 'light';
+    return 'dark';
   }
   function isLight() { return resolvedMode() === 'light'; }
   function wideNow() { return (window.innerWidth || 0) > (window.innerHeight || 0); }
@@ -243,17 +244,7 @@
   window.isGlass = function () { return true; };
   window.buildChrome = buildChrome;
 
-  /* ── 系统深浅变化：只在「未显式选深/浅」（未设置或旧 'system'）时跟随 ── */
-  function onSchemeChange() {
-    var v = storedMode();
-    if (v === 'dark' || v === 'light') return;
-    applyTheme();
-    if (typeof window.render === 'function' && typeof S !== 'undefined' && S && S.ready) window.render();
-  }
-  if (MQ) {
-    if (MQ.addEventListener) MQ.addEventListener('change', onSchemeChange);
-    else if (MQ.addListener) MQ.addListener(onSchemeChange);
-  }
+  /* 系统深浅变化不再影响网页（默认深色，只有用户明确选「浅色」才浅色；对齐手机默认深色，见上） */
 
   /* ── 窗口横竖切换：换对应版本封面（深/浅都处理；app.js 旧监听只认 cover_N） ── */
   var lastWide = wideNow();

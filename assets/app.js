@@ -1014,10 +1014,33 @@ function onChip(x) {
   return onTab('all');
 }
 
-/* ══════════ 分组开合（v2）：点标题展开/收起 + 弹簧节奏近似（开 450ms / 合 600ms）+ 渐显 + 箭头同节奏 ══════════
- * 收起时先把当前 DOM 的组高度从 scrollHeight 动画到 0，结束后再重绘；展开时先重绘再量高、从 0 动画到 scrollHeight。
- * 箭头（.lsarrow）由 CSS transition 驱动（.lsechead.open .lsarrow 开 450ms；基础态合 600ms），首开/收起时用内联起始帧补动画。 */
-const SEC_TIMERS = {};
+/* ══════════ 分组开合（v2.1，2026-12-14 用户：目录开合太卡，改成 App 版）══════════
+ * 对齐手机 LibraryPage / Motion 的弹簧开合（手机：开 spring 0.28/0.81 ≈ 450ms、合 0.24/0.88；退场更快）：
+ *   · rAF 闭式弹簧算进度（非 CSS max-height 过渡）：每帧只写该组 height + opacity + 箭头旋转，带轻微回弹；可反向打断（从当前高度接续）。
+ *   · 只改该组 DOM：开 = 只插入该组卡片并绑定事件（不重绘整张列表）；合 = 动画结束只移除该组。开启前先以 height:0 挂载，避免整组先闪一帧。
+ *   · 开合中给该组加 .folding：CSS 临时关掉卡片 backdrop-filter（手机原生玻璃不卡，网页每帧重采样模糊才是卡的主因），结束恢复。
+ *   · 减弱动效（prefers-reduced-motion）：120ms 线性。箭头与高度/透明度同一进度，不再各走一条 CSS transition。
+ *   · 初始渲染仍由 paintPrompts 完成（打开的组直接带 .pgroup）；toggleSec 负责后续开合。 */
+const FOLD_CFG = {
+  open: { r: 0.35, d: 0.80, min: 280, max: 620 },
+  close: { r: 0.32, d: 0.86, min: 240, max: 560 }
+};
+const REDUCED_MOTION = (window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null);
+function foldSpringFn(cfg) {
+  const w0 = 2 * Math.PI / cfg.r, wd = w0 * Math.sqrt(1 - cfg.d * cfg.d);
+  return function (t) {
+    return 1 - Math.exp(-cfg.d * w0 * t) * (Math.cos(wd * t) + (cfg.d * w0 / wd) * Math.sin(wd * t));
+  };
+}
+function foldDurationMs(cfg) {
+  const f = foldSpringFn(cfg);
+  let t = 0;
+  for (; t < 1.0; t += 0.004) { if (Math.abs(1 - f(t)) < 0.004) break; }
+  return Math.max(cfg.min, Math.min(cfg.max, Math.round(t * 1000)));
+}
+const FOLD_DUR = { open: foldDurationMs(FOLD_CFG.open), close: foldDurationMs(FOLD_CFG.close) };
+const SEC_ANIM = {};
+function foldReduced() { return !!(REDUCED_MOTION && REDUCED_MOTION.matches); }
 function secParts(key) {
   const secs = document.querySelectorAll('#list section.lsec');
   for (let i = 0; i < secs.length; i++) {
@@ -1027,71 +1050,141 @@ function secParts(key) {
   }
   return null;
 }
-function animateGroupOpen(key) {
-  const p = secParts(key);
-  if (!p || !p.grp) return;
-  const g = p.grp;
-  const arr = p.head ? p.head.querySelector('.lsarrow') : null;
-  const h = g.scrollHeight;
-  if (arr) { arr.style.transition = 'none'; arr.style.transform = 'rotate(-90deg)'; }
-  g.style.overflow = 'hidden';
-  g.style.maxHeight = '0px';
-  g.style.opacity = '0';
-  void g.offsetHeight;
-  g.style.transition = 'max-height 450ms cubic-bezier(0.22, 1.05, 0.36, 1), opacity 300ms ease-out';
-  g.style.maxHeight = h + 'px';
-  g.style.opacity = '1';
-  if (arr) { arr.style.transition = 'transform 450ms cubic-bezier(0.22, 1.05, 0.36, 1)'; arr.style.transform = 'rotate(0deg)'; }
-  if (SEC_TIMERS[key]) clearTimeout(SEC_TIMERS[key]);
-  SEC_TIMERS[key] = setTimeout(function () {
-    delete SEC_TIMERS[key];
-    if (libOpenSecs().indexOf(key) < 0) return;
-    if (g.isConnected) { g.style.maxHeight = ''; g.style.overflow = ''; g.style.transition = ''; g.style.opacity = ''; }
-    if (arr && arr.isConnected) { arr.style.transition = ''; arr.style.transform = ''; }
-  }, 480);
+/* 新插入的组：绑定与 paintPrompts 同一套（收藏星 / 卡片点击展开·复制·发送·改 / 长按拖） */
+function bindGroupContent(root, list, secKey) {
+  root.querySelectorAll('[data-fav]').forEach(function (b) {
+    b.onclick = function (e) { e.stopPropagation(); if (S.select) return; favToggle(b.dataset.fav); };
+  });
+  bindCardTap(root, list);
+  if (!S.select) attachDrag(root, '.pcard', function (ids) { commitCards(secKey, ids); });
 }
-function animateGroupClose(key) {
+function stopFold(key) {
+  const a = SEC_ANIM[key];
+  if (!a) return null;
+  if (a.raf) cancelAnimationFrame(a.raf);
+  let h = null;
+  try { h = Math.max(0, a.grp.getBoundingClientRect().height); } catch (e) { /* ignore */ }
+  delete SEC_ANIM[key];
+  return h;
+}
+/* 结束一次开合：清 inline 样式 / 移除 folding；合则删组 DOM；开则保持展开态 */
+function finishFold(key, open) {
+  const a = SEC_ANIM[key];
+  const p = secParts(key);
+  const sec = a ? a.sec : (p ? p.sec : null), head = a ? a.head : (p ? p.head : null), grp = a ? a.grp : (p ? p.grp : null), arr = a ? a.arrow : (p ? p.sec.querySelector('.lsarrow') : null);
+  delete SEC_ANIM[key];
+  if (sec) sec.classList.remove('folding');
+  const listBox = document.getElementById('list');
+  /* 列表级 .folding 只在没有别的组还在开合时撤掉（连续点两个组时不提前恢复模糊） */
+  if (listBox && Object.keys(SEC_ANIM).length === 0) listBox.classList.remove('folding');
+  if (arr) { arr.style.transition = ''; arr.style.transform = ''; }
+  if (head) head.classList.toggle('open', !!open);
+  if (grp && grp.isConnected) {
+    if (open) {
+      grp.style.height = ''; grp.style.overflow = ''; grp.style.opacity = ''; grp.style.willChange = '';
+    } else {
+      grp.remove();
+    }
+  }
+}
+/* 开/合一个组：open=true 开、false 合；fromH 为反向打断时当前高度 */
+function foldSection(key, open, fromH) {
   const p = secParts(key);
   if (!p) { paintPrompts(); return; }
-  const g = p.grp;
-  const arr = p.head ? p.head.querySelector('.lsarrow') : null;
-  if (arr) { arr.style.transition = 'none'; arr.style.transform = 'rotate(0deg)'; }
-  if (p.head) p.head.classList.remove('open');
-  if (!g) { paintPrompts(); return; }
-  const h = g.scrollHeight;
-  g.style.overflow = 'hidden';
-  g.style.transition = 'none';
-  g.style.maxHeight = h + 'px';
-  g.style.opacity = '1';
-  void g.offsetHeight;
-  g.style.transition = 'max-height 600ms cubic-bezier(0.25, 0.9, 0.3, 1), opacity 320ms ease-out';
-  g.style.maxHeight = '0px';
-  g.style.opacity = '0';
-  if (arr) { arr.style.transition = 'transform 600ms cubic-bezier(0.25, 0.9, 0.3, 1)'; arr.style.transform = 'rotate(-90deg)'; }
-  if (SEC_TIMERS[key]) clearTimeout(SEC_TIMERS[key]);
-  SEC_TIMERS[key] = setTimeout(function () {
-    delete SEC_TIMERS[key];
-    if (libOpenSecs().indexOf(key) >= 0) return;
-    const cur = secParts(key);
-    if (cur && cur.grp) paintPrompts();
-  }, 620);
+  const sec = p.sec, head = p.head, arr = p.sec.querySelector('.lsarrow');
+  let grp = p.grp;
+  const list = libFiltered();
+  let target = 0, startH = 0, startOp = 0, fullH = 0;
+  if (open) {
+    if (!grp) {
+      const secs = libSections(list);
+      let data = null;
+      for (let i = 0; i < secs.length; i++) { if (secs[i].key === key) { data = secs[i]; break; } }
+      if (!data || !data.items.length) return;
+      grp = document.createElement('div');
+      grp.className = 'pgroup';
+      grp.dataset.sec = key;
+      grp.innerHTML = data.items.map(function (x) { return promptCard(x, key); }).join('');
+      grp.style.height = '0px';
+      grp.style.opacity = '0';
+      grp.style.overflow = 'hidden';
+      head.classList.add('open');
+      sec.appendChild(grp);
+      bindGroupContent(grp, list, key);
+      /* 先量目标高度（此时浏览器尚未绘制，不会闪整组） */
+      target = grp.scrollHeight;
+      startH = 0;
+      startOp = 0;
+    } else {
+      fullH = grp.scrollHeight;
+      startH = typeof fromH === 'number' ? Math.max(0, Math.min(fromH, fullH)) : 0;
+      startOp = fullH > 0 ? Math.min(1, startH / fullH) : 0;
+      target = fullH;
+      head.classList.add('open');
+      grp.style.height = startH + 'px';
+      grp.style.opacity = String(startOp);
+      grp.style.overflow = 'hidden';
+    }
+  } else {
+    if (!grp) { head.classList.remove('open'); return; }
+    fullH = Math.max(grp.scrollHeight, Math.round(grp.getBoundingClientRect().height));
+    startH = typeof fromH === 'number' ? Math.max(0, Math.min(fromH, fullH)) : Math.max(0, Math.round(grp.getBoundingClientRect().height));
+    startOp = fullH > 0 ? Math.min(1, startH / fullH) : 1;
+    head.classList.remove('open');
+    grp.style.height = startH + 'px';
+    grp.style.opacity = String(startOp);
+    grp.style.overflow = 'hidden';
+  }
+  const cfg = open ? FOLD_CFG.open : FOLD_CFG.close;
+  const dur = foldReduced() ? 120 : FOLD_DUR[open ? 'open' : 'close'];
+  const spring = foldSpringFn(cfg);
+  const startAngle = -90 + 90 * (fullH > 0 && (open || startH > 0) ? Math.min(1, startH / (open ? target : fullH)) : 0);
+  const endAngle = open ? 0 : -90;
+  sec.classList.add('folding');
+  const listBox = document.getElementById('list');
+  if (listBox) listBox.classList.add('folding');
+  if (arr) { arr.style.transition = 'none'; arr.style.transform = 'rotate(' + startAngle.toFixed(1) + 'deg)'; }
+  if (grp) grp.style.willChange = 'height, opacity';
+  const st = { raf: 0, sec: sec, head: head, grp: grp, arrow: arr, open: open, t0: 0 };
+  SEC_ANIM[key] = st;
+  function frame(now) {
+    if (!st.t0) st.t0 = now;
+    const u = Math.min(1, (now - st.t0) / dur);
+    const x = foldReduced() ? (1 - Math.pow(1 - u, 3)) : spring(u * (dur / 1000));
+    const xo = Math.max(0, Math.min(1, x));
+    const xh = open ? Math.min(1.012, Math.max(0, x)) : Math.max(0, Math.min(1, 1 - x));
+    if (grp) {
+      const h = open ? (startH + (target - startH) * xh) : (startH * xh);
+      grp.style.height = Math.max(0, h).toFixed(1) + 'px';
+      const op = open ? (startOp + (1 - startOp) * xo) : (startOp * (1 - xo));
+      grp.style.opacity = Math.max(0, Math.min(1, op)).toFixed(3);
+    }
+    if (arr) arr.style.transform = 'rotate(' + (startAngle + (endAngle - startAngle) * xo).toFixed(1) + 'deg)';
+    if (u < 1) {
+      st.raf = requestAnimationFrame(frame);
+    } else {
+      finishFold(key, open);
+    }
+  }
+  st.raf = requestAnimationFrame(frame);
 }
 function toggleSec(key, open) {
   /* 刚进多选的穿透点击：别把组标题点开/收起（R172，手机同款 400ms） */
   if (Date.now() - (S.selAt || 0) < 400) return;
   const cur = libOpenSecs();
   const want = open !== undefined ? open : cur.indexOf(key) < 0;
-  if (want === (cur.indexOf(key) >= 0)) return;
-  if (SEC_TIMERS[key]) { clearTimeout(SEC_TIMERS[key]); delete SEC_TIMERS[key]; }
+  const running = !!SEC_ANIM[key];
+  if (!running && want === (cur.indexOf(key) >= 0)) return;
   /* 切组时收起展开的卡片（对齐手机 toggleSec 里 expandedId=''） */
   collapseExpandedCard();
+  let fromH = null;
+  if (running) fromH = stopFold(key);
   if (want) {
-    store.set(LS_LIB.open, cur.concat([key]));
-    paintPrompts();
-    animateGroupOpen(key);
+    if (cur.indexOf(key) < 0) store.set(LS_LIB.open, cur.concat([key]));
+    foldSection(key, true, fromH);
   } else {
     store.set(LS_LIB.open, cur.filter(function (k) { return k !== key; }));
-    animateGroupClose(key);
+    foldSection(key, false, fromH);
   }
 }
 const DISCLOSE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9.5L12 15.5L19 9.5"/></svg>';

@@ -15,7 +15,7 @@ html.glass{
   --g_star:#FFD666; --g_warn:#FF8A7A; --g_ok:#7FE0C8; --g_ink:#0B1220; --g_shadow:rgba(0,0,0,.35); --g_rim:rgba(255,255,255,.28);
   /* Dock（手机当前相册式玻璃：同一套深浅；选中蓝/未选白；无白块无蓝圆） */
   --g_dock_sel:#4E8CFF; --g_dock_fg:rgba(255,255,255,.95);
-  --g_dock_tint:rgba(136,136,136,.35); --g_dock_edge:rgba(255,255,255,.40);
+  --g_dock_tint:rgba(136,136,136,.35); --g_dock_edge:rgba(255,255,255,.18);
   --g_dock_shadow:rgba(0,0,0,.40); --g_dock_sheen:rgba(255,255,255,.42); --g_dock_lbl:rgba(0,0,0,.32);
   color-scheme:dark;
 }
@@ -37,7 +37,7 @@ html.glass.light{
   /* Dock：手机当前（rim_final 2026-12-14 06:38 实测）：浅色也是白图标/白字 + 蓝选中 #4E8CFF，
      烟熏 35% 中灰玻璃 + 70% 白亮边；仅边缘/投影随浅色变亮。 */
   --g_dock_sel:#4E8CFF; --g_dock_fg:rgba(255,255,255,.95);
-  --g_dock_tint:rgba(136,136,136,.35); --g_dock_edge:rgba(255,255,255,.70);
+  --g_dock_tint:rgba(136,136,136,.35); --g_dock_edge:rgba(255,255,255,.45);
   --g_dock_shadow:rgba(24,36,49,.16); --g_dock_sheen:rgba(255,255,255,.45); --g_dock_lbl:rgba(0,0,0,.38);
   color-scheme:light;
 }
@@ -102,9 +102,7 @@ html.glass.light .ver{color:rgba(24,36,49,.45)}
    六边形尺寸（252 / 62 / 间距 12 / 内边 12）仍由 app.css 提供，这里只换材质、图标与选中语言。 */
 html.glass .pill,html.glass .orb{
   position:relative;
-  background:
-    linear-gradient(180deg,var(--g_dock_sheen) 0%,rgba(255,255,255,.15) 18%,rgba(255,255,255,0) 50%),
-    var(--g_dock_tint);
+  background:var(--g_dock_tint);   /* 2026-12-14 用户：去掉 dock 上方亮白横线 → 不再叠顶部白色高光/亮弧，只留烟熏玻璃 + 柔边 */
   -webkit-backdrop-filter:blur(8px) saturate(1.25);
   backdrop-filter:blur(8px) saturate(1.25);
   border:1px solid var(--g_dock_edge);
@@ -113,12 +111,7 @@ html.glass .pill,html.glass .orb{
 }
 html.glass .pill{overflow:hidden}
 html.glass .orb{overflow:hidden; padding:0; font-family:inherit; -webkit-appearance:none; appearance:none}
-/* 顶部镜面亮弧（手机：药丸 44% 宽 @x26，圆 40% 宽 @x13，y2 高 2） */
-html.glass .pill::before,html.glass .orb::before{
-  content:''; position:absolute; left:26px; top:2px; width:44%; height:2px; border-radius:1px; pointer-events:none;
-  background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.40) 35%,rgba(255,255,255,.70) 60%,rgba(255,255,255,0) 100%);
-}
-html.glass .orb::before{left:13px; width:40%}
+/* 顶部亮弧已删（2026-12-14 用户：dock 上面那条亮白横线去掉） */
 /* 旧选中底块/蓝圆：不再渲染（CSS 兜底） */
 html.glass .pill .ib .bg,html.glass .orb .circle{display:none}
 /* 图标：白色 PNG 当 alpha 遮罩，颜色跟 currentColor（选中蓝 / 未选白） */
