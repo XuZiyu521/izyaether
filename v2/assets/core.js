@@ -355,6 +355,7 @@
     download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     wechat: '<path d="M4 5h16v11H9l-5 4z"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    pin: '<path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/>',
     check: '<path d="M20 6.5L9.5 17L4.5 12"/>',
     chev: '<path d="M9 5l7 7-7 7"/>',
     refresh: '<path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4.8V11h-6.2"/>',

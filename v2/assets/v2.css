@@ -1084,3 +1084,10 @@ button.import-pill{cursor:pointer}
 .me-sw.on .me-sw-dot{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
 .me-sw.on .me-sw-name{color:var(--ink);font-weight:700}
 #stage[data-theme="paper"][data-tint="sand"] .screen.grad,#stage[data-theme="paper"][data-tint="mist"] .screen.grad,#stage[data-theme="paper"][data-tint="sage"] .screen.grad{background-color:var(--bg);background-image:linear-gradient(180deg,var(--soft),var(--bg))}
+
+/* 桌面三格：第一格是卡名，两行内显示完 */
+.home-cap b.cap-t{font:700 13px/1.3 'Noto Sans SC',Geist,sans-serif;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.home-cap:first-child b.cap-t{font-size:13px}
+/* 置顶卡：右上角小图钉 */
+.rc-pin{position:absolute;top:6px;right:6px;z-index:2;width:16px;height:16px;border-radius:8px;display:grid;place-items:center;color:#fff;
+  background:rgba(20,18,16,.38);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.4)}

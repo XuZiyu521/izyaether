@@ -1,24 +1,24 @@
 /* izyAether v2「纸与墨」· 可安装 / 离线壳（同源静态资源；不碰厂商 API）
  * network-first：有网永远拿最新文件；没网退最近一次缓存。localStorage 数据由页面自己保管。 */
 'use strict';
-const CACHE = 'izyaether-v2-20261217-19';
+const CACHE = 'izyaether-v2-20261217-21';
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './assets/v2.css?v=20261217s',
-  './assets/core.js?v=20261217s',
-  './assets/prompts.js?v=20261217s',
-  './assets/money.js?v=20261217s',
-  './assets/screens-home.js?v=20261217s',
-  './assets/screens-detail.js?v=20261217s',
-  './assets/screens-share.js?v=20261217s',
-  './assets/screens-editor.js?v=20261217s',
-  './assets/screens-import.js?v=20261217s',
-  './assets/screens-ledger.js?v=20261217s',
-  './assets/screens-me.js?v=20261217s',
-  './assets/screens-extra.js?v=20261217s',
-  './assets/main.js?v=20261217s',
+  './assets/v2.css?v=20261217u',
+  './assets/core.js?v=20261217u',
+  './assets/prompts.js?v=20261217u',
+  './assets/money.js?v=20261217u',
+  './assets/screens-home.js?v=20261217u',
+  './assets/screens-detail.js?v=20261217u',
+  './assets/screens-share.js?v=20261217u',
+  './assets/screens-editor.js?v=20261217u',
+  './assets/screens-import.js?v=20261217u',
+  './assets/screens-ledger.js?v=20261217u',
+  './assets/screens-me.js?v=20261217u',
+  './assets/screens-extra.js?v=20261217u',
+  './assets/main.js?v=20261217u',
   '../data/app-data.json',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

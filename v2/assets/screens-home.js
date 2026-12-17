@@ -15,7 +15,7 @@
     const bg = V2.cardGradient(card, i);
     const y = (i - (HELIX.n - 1) / 2) * HELIX.dy;
     return '<a class="rc" href="#/card/' + encodeURIComponent(card.id) + '?from=home" data-act="openCard" data-id="' + esc(card.id) + '" data-from="home" data-k="' + i + '" aria-label="' + esc(card.title) + '" style="transform:rotateY(' + (i * HELIX.step) + 'deg) translateY(' + y.toFixed(1) + 'px) translateZ(' + HELIX.r + 'px)">' +
-      '<span class="fc" style="background:' + bg + '"><span class="stk ring-emoji">' + V2.coverGlyph(card) + '</span><span class="ring-name">' + esc(card.title) + '</span></span>' +
+      '<span class="fc" style="background:' + bg + '">' + (card.pinned ? '<span class="rc-pin" aria-label="已置顶">' + V2.icon('pin', 9, 2.4) + '</span>' : '') + '<span class="stk ring-emoji">' + V2.coverGlyph(card) + '</span><span class="ring-name">' + esc(card.title) + '</span></span>' +
       '<span class="fc bk" aria-hidden="true" style="background:' + bg + '"><span class="ring-emoji bk">' + V2.coverGlyph(card) + '</span></span>' +
       '</a>';
   }
@@ -41,6 +41,18 @@
     const updInfo = V2.ghUpdateInfo();
     const ghN = updInfo.cardCount;
     const firstRepo = updInfo.repos[0] || '';
+    const next = V2.homeNext();
+    const hasLedger = V2.keys().length > 0 || V2.mySubs().length > 0;
+    /* 三格（用户 2026-12-17）：第一格直接能用；第二格有账才显示花销；第三格有订阅更新才显示 GitHub，否则显示比价 */
+    const cap1 = next
+      ? '<a class="g home-cap" href="#/card/' + encodeURIComponent(next.card.id) + '?from=home" data-act="openCard" data-id="' + esc(next.card.id) + '" data-from="home"><span>' + next.label + '</span><b class="cap-t">' + esc(next.card.title) + '</b></a>'
+      : '<a class="g home-cap" href="#/import" data-act="openImport"><span>卡库</span><b>去建第一张</b></a>';
+    const cap2 = hasLedger
+      ? '<a class="g home-cap" href="#/ledger" data-act="space" data-name="ledger"><span>本月花销</span><b>' + esc(V2.money2(spend.total)) + '</b></a>'
+      : '<a class="g home-cap" href="#/ledger" data-act="space" data-name="ledger"><span>AI 花销</span><b>记一笔 ›</b></a>';
+    const cap3 = ghN > 0
+      ? '<a class="g home-cap" href="#/import" data-act="openImport"' + (firstRepo ? ' data-repo="' + esc(firstRepo) + '"' : '') + '><span>GitHub</span><b>' + ghN + ' 张有更新</b></a>'
+      : '<a class="g home-cap" href="#/ledger" data-act="space" data-name="ledger"><span>最省的模型</span><b>' + esc(cheapest || '—') + '</b></a>';
     const depth = V2.depthLevel();
     const html = '<div class="screen dark home" data-screen="home">' +
       '<div class="home-glow" aria-hidden="true"></div>' +
@@ -49,13 +61,11 @@
       (depth === 0 ? '' : '<div class="ring-wrap" id="ringWrap" aria-label="常用卡环">' + ringHtml() + '</div>') +
       (depth === 0 ? '<div class="ring-wrap flat" id="ringWrap">' + ringHtml() + '</div>' : '') +
       '<div class="home-caps">' +
-      '<a class="g home-cap" href="#/ledger" data-act="space" data-name="ledger"><span>本月花销</span><b>' + esc(V2.money2(spend.total)) + '</b></a>' +
-      '<a class="g home-cap" href="#/ledger" data-act="space" data-name="ledger"><span>现在最省</span><b>' + esc(cheapest || '—') + '</b></a>' +
-      '<a class="g home-cap" href="#/import" data-act="openImport"' + (firstRepo ? ' data-repo="' + esc(firstRepo) + '"' : '') + '><span>GitHub</span><b>' + ghN + ' 条更新</b></a>' +
+      cap1 + cap2 + cap3 +
       '</div>' +
       '<div class="home-bottom">' +
       '<label class="g home-search"><span class="home-search-ic">' + V2.icon('search', 20, 2) + '</span>' +
-      '<input id="homeSearch" data-input="homeSearch" aria-label="搜索或下指令" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="帮我把这段话改得像人写的"></label>' +
+      '<input id="homeSearch" data-input="homeSearch" aria-label="搜索或下指令" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder=""></label>' +
       '<a class="home-plus" href="#/import" data-act="openImport" aria-label="新建或导入">' + V2.icon('plus', 24, 2.4) + '</a>' +
       '</div>' +
       '<div class="home-suggest" id="homeSuggest" hidden></div>' +

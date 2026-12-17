@@ -653,17 +653,48 @@
     const N = max || 12;
     const all = V2.allPrompts();
     const pinned = all.filter(function (x) { return x.pinned; }).sort(function (a, b) { return (b.pinnedAt || 0) - (a.pinnedAt || 0); });
+    /* 自己新建、7 天内、还没用过的卡自动上桌面（最多 4 张；导入的不算，免得一次导入占满） */
+    const WEEK = 7 * 86400000, now = Date.now();
+    const fresh = all.filter(function (x) {
+      return !x.pinned && !x.builtin && !x.importedFrom && !x.ghRepo && !(x.useCount > 0) && x.createdAt && now - x.createdAt < WEEK;
+    }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }).slice(0, 4);
     const rest = all.filter(function (x) { return !x.pinned; }).sort(function (a, b) {
       const ua = a.useCount || 0, ub = b.useCount || 0;
       if (ub !== ua) return ub - ua;
       return (b.lastUsedAt || 0) - (a.lastUsedAt || 0);
     });
-    const out = pinned.concat(rest);
+    /* 没用过的卡按分类轮流取（第一次打开时各类都有，不会一半是写作） */
+    const used = rest.filter(function (x) { return (x.useCount || 0) > 0 || (x.lastUsedAt || 0) > 0; });
+    const byCat = {}, cats = [];
+    rest.forEach(function (x) {
+      if ((x.useCount || 0) > 0 || (x.lastUsedAt || 0) > 0) return;
+      const c = x.category || '未分类';
+      if (!byCat[c]) { byCat[c] = []; cats.push(c); }
+      byCat[c].push(x);
+    });
+    const mixed = [];
+    for (let r = 0, more = true; more; r++) {
+      more = false;
+      cats.forEach(function (c) { if (byCat[c][r]) { mixed.push(byCat[c][r]); more = true; } });
+    }
+    const out = pinned.concat(fresh, used, mixed);
     const seen = {};
     const ring = [];
     out.forEach(function (x) { if (ring.length < N && !seen[x.id]) { seen[x.id] = 1; ring.push(x); } });
     all.forEach(function (x) { if (ring.length < N && !seen[x.id]) { seen[x.id] = 1; ring.push(x); } });
     return ring;
+  };
+
+  /* 桌面「接着用」：最近用过的一张；从没用过时给「今日一张」（内置卡按日期轮换，同一天固定） */
+  V2.homeNext = function () {
+    const all = V2.allPrompts();
+    let last = null;
+    all.forEach(function (x) { if ((x.lastUsedAt || 0) > 0 && (!last || x.lastUsedAt > last.lastUsedAt)) last = x; });
+    if (last) return { card: last, label: '接着用' };
+    const pool = all.filter(function (x) { return x.builtin; });
+    if (!pool.length) return all.length ? { card: all[0], label: '今日一张' } : null;
+    const d = new Date(); const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    return { card: pool[(day * 7) % pool.length], label: '今日一张' };
   };
 
   /* ══════════ 历史版本（izy.pv） ══════════ */
