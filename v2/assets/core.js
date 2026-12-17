@@ -30,7 +30,8 @@
     server: 'izy.server', usage: 'izy.usage', bfav: 'izy.bfav', hidden: 'izy.hidden_builtin',
     pv: 'izy.pv', bvar: 'izy.bvar', budget: 'izy.budget', spendMonths: 'izy.spend_months', alert: 'izy.alert',
     mySubs: 'izy.my_subs', follow: 'izy.follow', gh: 'izy.v2gh', cardmeta: 'izy.v2meta',
-    lang: 'izy.lang', pro: 'izy.pro', proUntil: 'izy.pro_until', cover: 'izy.cover'
+    lang: 'izy.lang', pro: 'izy.pro', proUntil: 'izy.pro_until', cover: 'izy.cover',
+    photos: 'izy.photos', photoPick: 'izy.photo_pick'
   };
 
   /* ══════════ 小工具 ══════════ */
@@ -109,15 +110,19 @@
     '职场': '#1e1e21', '学习': '#35535e', '生活': '#4e5944', '翻译': '#74485a', '数据分析': '#86703f'
   };
   V2.MUTED_CUSTOM = ['#6d5848', '#475a50', '#7a4d3e'];
-  V2.cardStyle = function () { return V2.getPrefs().cardStyle === 'sticker' ? 'sticker' : 'minimal'; };
+  /* 卡面三种：photo 照片（默认，用户 2026-12-17）、minimal 简约印章、sticker 贴纸 */
+  V2.cardStyle = function () {
+    const v = V2.getPrefs().cardStyle;
+    return v === 'sticker' || v === 'minimal' ? v : 'photo';
+  };
   V2.setCardStyle = function (v) {
-    V2.patchPrefs({ cardStyle: v === 'sticker' ? 'sticker' : 'minimal' });
+    V2.patchPrefs({ cardStyle: v === 'sticker' || v === 'minimal' ? v : 'photo' });
     const stage = document.getElementById('stage');
     if (stage) stage.dataset.cards = V2.cardStyle();
   };
-  V2.customColors = function () { return V2.cardStyle() === 'minimal' ? V2.MUTED_CUSTOM : V2.CUSTOM_COLORS; };
+  V2.customColors = function () { return V2.cardStyle() === 'sticker' ? V2.CUSTOM_COLORS : V2.MUTED_CUSTOM; };
   V2.catColor = function (cat) {
-    const map = V2.cardStyle() === 'minimal' ? V2.MUTED_COLORS : V2.CAT_COLORS;
+    const map = V2.cardStyle() === 'sticker' ? V2.CAT_COLORS : V2.MUTED_COLORS;
     if (map[cat]) return map[cat];
     const custom = V2.customCats();
     let i = custom.indexOf(cat);
@@ -142,7 +147,7 @@
   };
   V2.catGradient = function (cat, alpha) {
     const c = V2.catColor(cat);
-    if (V2.cardStyle() === 'minimal') return V2.materialGradient(c);
+    if (V2.cardStyle() !== 'sticker') return V2.materialGradient(c);
     return 'linear-gradient(160deg,' + c + ',' + c + (alpha || 'cc') + '),' + V2.solidUnder(c);
   };
   /* 分类中文标签：与 app-data.json 一致；未分类统一 */
@@ -246,7 +251,7 @@
   };
   V2.libLayout = function () {
     const v = Number(V2.getPrefs().libLayout);
-    return isFinite(v) ? V2.clamp(Math.round(v), 0, 2) : 0;
+    return isFinite(v) ? V2.clamp(Math.round(v), 0, 3) : 0;
   };
   V2.themeRaw = function () {
     const v = store.get(V2.LS.theme, null);

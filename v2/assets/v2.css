@@ -1010,3 +1010,51 @@ button.import-pill{cursor:pointer}
 /* 简约模式下，「我」页的装饰性 emoji 也收敛：去掉贴纸描边、转灰 */
 #stage[data-cards="minimal"] .me-card-emoji{display:none}
 #stage[data-cards="minimal"] .me-emoji{filter:grayscale(1) contrast(.9);opacity:.72}
+
+/* ══════════ 照片卡面（默认）+ 玻璃标题条 · 用户 2026-12-17 ══════════ */
+.mono.photo{box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),0 .1em .3em -.1em rgba(20,15,10,.4);border-radius:.28em;width:1.1em;height:1.1em}
+#stage[data-cards="photo"] .lib-emoji:empty,#stage[data-cards="photo"] .cf-emoji:empty,#stage[data-cards="photo"] .tp-emoji:empty{visibility:hidden}
+#stage[data-cards="photo"] .ring-emoji:empty,#stage[data-cards="photo"] .wc-emoji:empty,#stage[data-cards="photo"] .ed-cover-emoji:empty{display:none}
+#stage[data-cards="photo"] .lib-card,#stage[data-cards="photo"] .fc,#stage[data-cards="photo"] .cf,#stage[data-cards="photo"] .tpl-card,#stage[data-cards="photo"] .ed-cover,#stage[data-cards="photo"] .ribbon-card{
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.28),0 2px 4px rgba(10,8,6,.18),0 18px 34px -16px rgba(10,8,6,.6)}
+/* 玻璃标题条：强度跟「我」里的玻璃滑杆走（--g 0–100） */
+#stage[data-cards="photo"] .lib-title{margin:0 -10px -10px;padding:8px 10px 0;border-bottom:10px solid transparent;font-weight:600;
+  background:rgba(22,20,18,calc(.12 + var(--g,45) * .003));-webkit-backdrop-filter:blur(calc(6px + var(--g,45) * .16px)) saturate(1.5);backdrop-filter:blur(calc(6px + var(--g,45) * .16px)) saturate(1.5);
+  border-top:1px solid rgba(255,255,255,.18)}
+#stage[data-cards="photo"] .lib-kind{align-self:flex-start;padding:3px 7px;border-radius:999px;font-weight:600;letter-spacing:.12em;opacity:1;font-size:8.5px;
+  background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22)}
+#stage[data-cards="photo"] .rc .fc{justify-content:flex-end;padding:0;overflow:hidden}
+#stage[data-cards="photo"] .ring-name{width:100%;padding:6px 7px 0;border-bottom:7px solid transparent;text-align:left;font-weight:600;font-size:9.5px;
+  background:rgba(22,20,18,.32);-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);border-top:1px solid rgba(255,255,255,.16)}
+#stage[data-cards="photo"] .cf-title{text-shadow:0 1px 12px rgba(0,0,0,.35)}
+#stage[data-cards="photo"] .photo-ok{display:none}
+.photo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 16px 14px;max-height:52vh;overflow-y:auto}
+.photo-opt,.photo-up{aspect-ratio:3/4;border-radius:12px;border:0;background-size:cover;background-position:center;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.photo-opt.on{box-shadow:0 0 0 2px var(--bg,#efede8),0 0 0 4px var(--ink,#141414)}
+.photo-up{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--soft2,rgba(0,0,0,.05));color:var(--ink,#141414);font-size:11px}
+.photo-up b{font-size:22px;font-weight:400;line-height:1}
+.me-cardstyle .seg{min-width:0}
+
+/* 螺旋：卡片沿螺旋线排两圈，由 JS 驱动自转（不用 CSS 动画，才能算景深） */
+.ring-scene.helix .ring-spin{animation:none}
+.home .ring-wrap:not(.flat){top:212px;height:420px;perspective:820px}
+.ring-scene.helix .rc{width:78px;height:104px;left:-39px;top:-52px}
+
+/* ══════════ 卡库：分类行 + 展厅 ══════════ */
+.lib-cats{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:8px 16px 0}
+.lib-cats::-webkit-scrollbar{display:none}
+.lib-cats .chip{height:28px;font-size:12px;padding:0 11px;flex:none}
+.lib-cats .chip.flip{background:var(--ink);color:var(--on-ink)}
+.library:not(.selmode) .lib-area{top:222px;height:544px}
+.lib-card.hall-on{box-shadow:0 0 0 2px rgba(255,255,255,.9),0 18px 34px -14px rgba(10,8,6,.6)}
+.hall-feature{position:absolute;left:30px;right:30px;top:252px;height:196px;z-index:30;perspective:900px}
+.hall-feature.hf-in .hf-card{animation:hfIn .6s cubic-bezier(.2,1.15,.3,1) both}
+@keyframes hfIn{from{opacity:0;transform:translateY(24px) rotateX(10deg) scale(.94)}to{opacity:1;transform:none}}
+.hf-card{position:relative;width:100%;height:100%;border:0;border-radius:22px;overflow:hidden;color:#fff;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;padding:12px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.3),0 30px 60px -24px rgba(10,8,6,.75),0 8px 18px -10px rgba(10,8,6,.4)}
+.hf-kind{align-self:flex-start;font:600 9px Geist,sans-serif;letter-spacing:.14em;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.hf-glass{display:flex;flex-direction:column;gap:5px;margin:0 -12px -12px;padding:12px 14px 13px;border-top:1px solid rgba(255,255,255,.2);
+  background:rgba(22,20,18,calc(.14 + var(--g,45) * .003));-webkit-backdrop-filter:blur(calc(8px + var(--g,45) * .2px)) saturate(1.5);backdrop-filter:blur(calc(8px + var(--g,45) * .2px)) saturate(1.5)}
+.hf-title{font:700 17px/1.25 'Noto Sans SC',sans-serif}
+.hf-note{font-size:11.5px;line-height:1.45;opacity:.78;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hf-open{font-size:11.5px;font-weight:600;opacity:.92}

@@ -108,9 +108,72 @@
     const ch = Array.from(m)[0] || '·';
     return ch.toUpperCase();
   };
+  /* ══════════ 照片封面（内置 36 张 Unsplash 免费授权照片，统一调成暖调黑白；也可用自己的照片） ══════════ */
+  const PHOTO_COUNTS = { write: 4, paper: 3, code: 3, ai: 3, work: 3, study: 1, life: 3, translate: 2, data: 3, travel: 2, fit: 2, design: 2, mail: 1, cal: 1, idea: 2, film: 1 };
+  V2.PHOTO_FILES = [];
+  Object.keys(PHOTO_COUNTS).forEach(function (k) { for (let i = 1; i <= PHOTO_COUNTS[k]; i++) V2.PHOTO_FILES.push(k + '-' + i); });
+  /* 先看标题，再看简介/标签，最后按分类；顺序是「越具体越靠前」 */
+  const PHOTO_RULES = [
+    ['fit', /健身|运动|减脂|增肌|跑步|饮食/], ['travel', /旅行|行程|出行|攻略|旅游/],
+    ['cal', /日历|日程|排期|计划表/], ['mail', /邮件|信件|email/i],
+    ['translate', /翻译|双语|英译|中译|译文/], ['paper', /论文|科研|文献|学术|综述|审稿|摘要/],
+    ['write', /改写|润色|文案|写作|作文|标题|公众号|文章|故事|小说|去 ?AI ?味|长文/],
+    ['code', /代码|编程|前端|后端|调试|bug|测试|开发|API|SQL|正则|git|Skill/i],
+    ['design', /设计|界面|UI|海报|排版|logo|配色/i], ['data', /数据|分析|表格|Excel|图表|统计|报表/i],
+    ['film', /视频|拍摄|脚本|小红书|直播|播客|自媒体/], ['study', /学习|费曼|讲解|考试|复习|课程|教学|笔记/],
+    ['work', /周报|职场|会议|汇报|PPT|简历|面试|OKR|项目|总结/i], ['idea', /灵感|点子|头脑风暴|创意|起名|命名/],
+    ['ai', /AI|模型|提示词|Prompt|Agent|GPT|Claude/i], ['life', /生活|咖啡|菜谱|做饭|家务|购物|育儿|健康|睡眠/]
+  ];
+  const PHOTO_CAT = { '写作': 'write', '科研论文': 'paper', '改代码': 'code', 'AI 前沿': 'ai', '职场': 'work', '学习': 'study', '生活': 'life', '翻译': 'translate', '数据分析': 'data' };
+  V2.photoUrl = function (file) { return 'assets/covers/' + file + '.webp'; };
+  V2.customPhoto = function (id) {
+    const m = store.get(LS.photos, {});
+    return (id && m && typeof m === 'object' && typeof m[id] === 'string' && /^data:image\//.test(m[id])) ? m[id] : '';
+  };
+  V2.photoAuto = function (card) {
+    const title = String((card && card.title) || '');
+    const text = [title, card && card.note, card && (card.tags || []).join(' ')].join(' ');
+    let tag = '';
+    for (let i = 0; i < PHOTO_RULES.length && !tag; i++) if (PHOTO_RULES[i][1].test(title)) tag = PHOTO_RULES[i][0];
+    for (let i = 0; i < PHOTO_RULES.length && !tag; i++) if (PHOTO_RULES[i][1].test(text)) tag = PHOTO_RULES[i][0];
+    if (!tag) tag = PHOTO_CAT[(card && card.category) || ''] || '';
+    const seed = V2.hash(String((card && card.id) || '') + '|' + title);
+    const pool = tag ? V2.PHOTO_FILES.filter(function (f) { return f.indexOf(tag + '-') === 0; }) : V2.PHOTO_FILES;
+    return pool[seed % pool.length];
+  };
+  V2.photoFile = function (card) {
+    const id = String((card && card.id) || '');
+    const pick = id ? store.get(LS.photoPick, {})[id] : null;
+    if (typeof pick === 'string' && V2.PHOTO_FILES.indexOf(pick) >= 0) return pick;
+    return V2.photoAuto(card);
+  };
+  /* 卡面用的照片地址：自己上传的优先 */
+  V2.photoFor = function (card) {
+    const id = String((card && card.id) || '');
+    return V2.customPhoto(id) || V2.photoUrl(V2.photoFile(card));
+  };
+  V2.setPhotoPick = function (id, file) {
+    const m = store.get(LS.photoPick, {}); m[id] = file; store.set(LS.photoPick, m);
+  };
+  V2.setCustomPhoto = function (id, dataUrl) {
+    const m = store.get(LS.photos, {});
+    if (dataUrl) m[id] = dataUrl; else delete m[id];
+    return store.set(LS.photos, m);
+  };
+  /* 照片卡面的背景：照片 + 底部压暗（标题可读）；照片没加载出来时露出材质色 */
+  V2.photoBackground = function (card, fallback) {
+    /* 放在 style="..." 里，所以 url 用单引号，并去掉可能破坏属性的字符 */
+    const url = V2.photoFor(card).replace(/["'\\()<>]/g, '');
+    return 'linear-gradient(180deg,rgba(10,9,8,.08) 0%,rgba(10,9,8,0) 38%,rgba(10,9,8,.55) 100%),url(\'' + url + '\') center/cover no-repeat,' + fallback;
+  };
   /* 卡面图标：贴纸风格给 emoji；简约风格给细线圆环 + 衬线字。solid=true 时自带卡色底（放在纸面/空白处用） */
   V2.coverGlyph = function (card, solid) {
-    if (V2.cardStyle() !== 'minimal') return V2.esc(V2.coverEmoji(card));
+    const style = V2.cardStyle();
+    if (style === 'sticker') return V2.esc(V2.coverEmoji(card));
+    if (style === 'photo') {
+      if (!solid) return '';
+      return '<i class="mono photo" style="background:url(&quot;' + V2.esc(V2.photoFor(card).replace(/["\\()]/g, '')) + '&quot;) center/cover"></i>';
+    }
     const bg = solid ? ' style="background:' + V2.cardGradient(card) + '"' : '';
     return '<i class="mono' + (solid ? ' solid' : '') + '"' + bg + '><b>' + V2.esc(V2.monoChar(card)) + '</b></i>';
   };
@@ -146,10 +209,14 @@
   V2.cardGradient = function (card, index) {
     const cat = card && card.category ? card.category : '';
     const known = !!(V2.CAT_COLORS[cat]) || (cat && V2.customCats().indexOf(cat) >= 0);
+    if (V2.cardStyle() === 'photo') {
+      const c = cat && cat !== '未分类' && known ? V2.catColor(cat) : V2.customColors()[V2.hash((card && card.title) || (card && card.id) || 'uncat') % 3];
+      return V2.photoBackground(card, c);
+    }
     if (cat && cat !== '未分类' && known) return V2.catGradient(cat);
     const pal = V2.customColors();
     const ix = (index === undefined || index === null) ? (V2.hash((card && card.title) || (card && card.id) || 'uncat') % pal.length) : (Math.abs(Number(index)) % pal.length);
-    if (V2.cardStyle() === 'minimal') return V2.materialGradient(pal[ix]);
+    if (V2.cardStyle() !== 'sticker') return V2.materialGradient(pal[ix]);
     return 'linear-gradient(160deg,' + pal[ix] + ',' + pal[ix] + 'cc),' + V2.solidUnder(pal[ix]);
   };
 
@@ -582,7 +649,8 @@
       }
     }
   };
-  V2.homeRing = function () {
+  V2.homeRing = function (max) {
+    const N = max || 12;
     const all = V2.allPrompts();
     const pinned = all.filter(function (x) { return x.pinned; }).sort(function (a, b) { return (b.pinnedAt || 0) - (a.pinnedAt || 0); });
     const rest = all.filter(function (x) { return !x.pinned; }).sort(function (a, b) {
@@ -593,8 +661,8 @@
     const out = pinned.concat(rest);
     const seen = {};
     const ring = [];
-    out.forEach(function (x) { if (ring.length < 12 && !seen[x.id]) { seen[x.id] = 1; ring.push(x); } });
-    all.forEach(function (x) { if (ring.length < 12 && !seen[x.id]) { seen[x.id] = 1; ring.push(x); } });
+    out.forEach(function (x) { if (ring.length < N && !seen[x.id]) { seen[x.id] = 1; ring.push(x); } });
+    all.forEach(function (x) { if (ring.length < N && !seen[x.id]) { seen[x.id] = 1; ring.push(x); } });
     return ring;
   };
 
@@ -1316,10 +1384,68 @@
       '<button type="button" class="sheet-row" data-act="menuPin" data-id="' + V2.esc(card.id) + '"><span class="sheet-row-ic">' + V2.emojiOrIcon(card) + '</span>' + (pin ? '取消置顶' : '置顶到桌面卡环') + '</button>' +
       '<button type="button" class="sheet-row" data-act="menuFav" data-id="' + V2.esc(card.id) + '"><span class="sheet-row-ic">' + (card.fav ? '★' : '☆') + '</span>' + (card.fav ? '取消收藏' : '收藏') + '</button>' +
       '<button type="button" class="sheet-row" data-act="menuSelect" data-id="' + V2.esc(card.id) + '"><span class="sheet-row-ic">' + V2.icon('check', 18, 2.2) + '</span>多选并导出组包</button>' +
+      '<button type="button" class="sheet-row" data-act="menuPhoto" data-id="' + V2.esc(card.id) + '"><span class="sheet-row-ic"><span class="menu-emoji"><i class="mono photo" style="background:url(&quot;' + V2.esc(V2.photoFor(card).replace(/["\\()]/g, '')) + '&quot;) center/cover"></i></span></span>换封面照片</button>' +
       '<button type="button" class="sheet-row" data-act="menuEdit" data-id="' + V2.esc(card.id) + '"><span class="sheet-row-ic">' + V2.icon('diff', 18) + '</span>编辑这张卡</button>' +
       '<button type="button" class="sheet-row danger" data-act="menuTrash" data-id="' + V2.esc(card.id) + '"><span class="sheet-row-ic">' + V2.icon('trash', 18) + '</span>' + (card.builtin ? '删除内置卡（进回收站）' : '移入回收站') + '</button>' +
       '</div></div>';
     V2.sheet(html, { label: '卡片菜单' });
+  };
+  /* ══════════ 换封面：内置照片网格 + 自己上传 ══════════ */
+  V2.openPhotoPicker = function (id) {
+    const card = V2.cardById(id);
+    if (!card) return;
+    const cur = V2.customPhoto(card.id) ? '' : V2.photoFile(card);
+    const html =
+      '<div class="sheet-inner">' +
+      '<div class="sheet-head"><span class="sheet-title">换封面照片</span></div>' +
+      '<div class="photo-grid">' +
+      '<label class="photo-up"><input type="file" accept="image/*" data-change="photoUpload" data-id="' + V2.esc(card.id) + '" hidden><b>＋</b><span>用我的照片</span></label>' +
+      V2.PHOTO_FILES.map(function (f) {
+        return '<button type="button" class="photo-opt' + (f === cur ? ' on' : '') + '" data-act="photoPick" data-id="' + V2.esc(card.id) + '" data-file="' + f + '" style="background-image:url(' + V2.photoUrl(f) + ')" aria-label="照片 ' + f + '"></button>';
+      }).join('') +
+      '</div>' +
+      (V2.customPhoto(card.id) ? '<button type="button" class="sheet-row" data-act="photoReset" data-id="' + V2.esc(card.id) + '">移除我上传的照片</button>' : '') +
+      '</div>';
+    V2.sheet(html, { label: '换封面照片' });
+  };
+  V2.actions.menuPhoto = function (el) { V2.closeSheet(); setTimeout(function () { V2.openPhotoPicker(el.dataset.id); }, 220); };
+  V2.actions.photoPick = function (el) {
+    const id = el.dataset.id;
+    V2.setCustomPhoto(id, '');
+    V2.setPhotoPick(id, el.dataset.file);
+    V2.closeSheet(); V2.render(); V2.toast('封面已换');
+  };
+  V2.actions.photoReset = function (el) { V2.setCustomPhoto(el.dataset.id, ''); V2.closeSheet(); V2.render(); V2.toast('已恢复内置照片'); };
+  /* 自己的照片：在本机缩到 540×720 再存，只存在这台设备的浏览器里，不上传 */
+  V2.shrinkPhoto = function (file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type || '')) { reject(new Error('不是图片')); return; }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function () {
+        const W = 540, H = 720;
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const ctx = cv.getContext('2d');
+        const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+        const w = img.naturalWidth * s, h = img.naturalHeight * s;
+        ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+        URL.revokeObjectURL(url);
+        let out = cv.toDataURL('image/webp', 0.72);
+        if (!/^data:image\/webp/.test(out)) out = cv.toDataURL('image/jpeg', 0.72);
+        resolve(out);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('图片打不开')); };
+      img.src = url;
+    });
+  };
+  V2.changes = V2.changes || {};
+  V2.changes.photoUpload = function (el) {
+    const id = el.dataset.id, file = el.files && el.files[0];
+    if (!file) return;
+    V2.shrinkPhoto(file).then(function (data) {
+      if (!V2.setCustomPhoto(id, data)) { V2.toast('浏览器存储满了，换一张小点的图或删掉几张自定义封面'); return; }
+      V2.closeSheet(); V2.render(); V2.toast('已换成你的照片');
+    }).catch(function (e) { V2.toast(e.message || '图片读取失败'); });
   };
   V2.emojiOrIcon = function (card) {
     return '<span class="menu-emoji">' + V2.coverGlyph(card, true) + '</span>';

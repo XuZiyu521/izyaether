@@ -55,7 +55,28 @@
     if (0.299 * q.r + 0.587 * q.g + 0.114 * q.b < 70) return 0;
     return best;
   }
-  function grad(c) { return 'linear-gradient(160deg,' + c + ',' + c + 'cc)'; }
+  let curShareCard = null, photoImg = null;
+  function grad(c) {
+    if (V2.cardStyle() === 'photo' && curShareCard) return V2.photoBackground(curShareCard, c);
+    return 'linear-gradient(160deg,' + c + ',' + c + 'cc)';
+  }
+  function loadImg(src) {
+    return new Promise(function (resolve) {
+      const im = new Image();
+      im.onload = function () { resolve(im); };
+      im.onerror = function () { resolve(null); };
+      im.src = src;
+    });
+  }
+  /* 照片铺满 (x,y,w,h)，等比裁切 */
+  function drawPhoto(ctx, img, x, y, w, h) {
+    const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const iw = img.naturalWidth * s, ih = img.naturalHeight * s;
+    ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+    const gr = ctx.createLinearGradient(0, y, 0, y + h);
+    gr.addColorStop(0, 'rgba(10,9,8,.08)'); gr.addColorStop(0.38, 'rgba(10,9,8,0)'); gr.addColorStop(1, 'rgba(10,9,8,.62)');
+    ctx.fillStyle = gr; ctx.fillRect(x, y, w, h);
+  }
   function palette() {
     const st = V2.state.share;
     return pals()[st.c] || pals()[0];
@@ -149,6 +170,7 @@
     const code = V2.packCode(card);
     const steps = shareSteps(card);
     const type = V2.typeLabel(card), cat = card.category || '未分类';
+    curShareCard = card;
     const g = grad(pal.c);
     const html = `
 <div class="screen dark share-screen" data-screen="share">
@@ -335,6 +357,7 @@
   function emojiFont(size) { return size + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Noto Sans SC",sans-serif'; }
   /* 简约卡面：细线圆环 + 衬线字，与页面上的 .mono 一致 */
   function drawCover(ctx, card, x, y, size) {
+    if (V2.cardStyle() === 'photo') return;
     if (V2.cardStyle() !== 'minimal') { drawEmoji(ctx, V2.coverEmoji(card), x, y, size, true); return; }
     const r = size * 0.48;
     ctx.save();
@@ -395,6 +418,7 @@
     rr(ctx, 0, 0, CW, CH, 22); ctx.clip();
     ctx.fillStyle = linGrad(ctx, 0, 0, CW, CH, c, mixHex(c, '#050506', 0.2), 160);
     ctx.fillRect(0, 0, CW, CH);
+    if (photoImg) drawPhoto(ctx, photoImg, 0, 0, CW, CH);
     ctx.restore();
     ctx.fillStyle = '#fff';
     ctx.globalAlpha = 0.8; ctx.font = '700 10.5px Geist'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
@@ -420,6 +444,7 @@
     rr(ctx, 14, 14, 192, 92, 14); ctx.clip();
     ctx.fillStyle = linGrad(ctx, 14, 14, 192, 92, pal.c, mixHex(pal.c, '#f6f4ef', 0.2), 160);
     ctx.fillRect(14, 14, 192, 92);
+    if (photoImg) { drawPhoto(ctx, photoImg, 14, 14, 192, 92); ctx.fillStyle = 'rgba(10,9,8,.28)'; ctx.fillRect(14, 14, 192, 92); }
     ctx.restore();
     ctx.fillStyle = '#fff'; ctx.font = '900 19px "Noto Sans SC"'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
     const hl = wrapText(ctx, shortTitle(card) + '\n怎么用', 128, 2);
@@ -468,6 +493,7 @@
   }
   async function exportShareCanvas(card, tpl, pal, code) {
     await ensureFonts((card.title || '') + (card.content || '').slice(0, 200) + ' izyAether 纸与墨');
+    photoImg = V2.cardStyle() === 'photo' ? await loadImg(V2.photoFor(card)) : null;
     const cv = document.createElement('canvas');
     cv.width = CW * EXPORT_SCALE; cv.height = CH * EXPORT_SCALE;
     const ctx = cv.getContext('2d');

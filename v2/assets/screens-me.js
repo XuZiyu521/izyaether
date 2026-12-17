@@ -77,7 +77,7 @@
       '<section class="me-panel">' +
       '<div class="segwrap me-themes">' + THEMES.map(function (t) { return '<button type="button" class="seg' + (d.themeRaw === t[0] ? ' on' : '') + '" data-act="meTheme" data-mode="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<span class="me-3dlabel">卡面</span>' +
-      '<div class="segwrap me-cardstyle">' + [['minimal', '简约'], ['sticker', '贴纸']].map(function (t) { return '<button type="button" class="seg' + (V2.cardStyle() === t[0] ? ' on' : '') + '" data-act="meCardStyle" data-style="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="segwrap me-cardstyle">' + [['photo', '照片'], ['minimal', '简约'], ['sticker', '贴纸']].map(function (t) { return '<button type="button" class="seg' + (V2.cardStyle() === t[0] ? ' on' : '') + '" data-act="meCardStyle" data-style="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<label class="me-glass"><span class="me-glasslbl"><span>玻璃 · 清透</span><b id="meGlassVal">' + d.glass + '</b><span>磨砂</span></span>' +
       '<input id="meGlass" type="range" min="0" max="100" value="' + d.glass + '" data-input="meGlass" aria-label="玻璃强度"></label>' +
       '<span class="me-3dlabel">3D 强度</span>' +

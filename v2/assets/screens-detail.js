@@ -10,6 +10,9 @@
     if (V2.clickSuppressed()) return;
     const id = el && el.dataset ? el.dataset.id : '';
     if (!id) return;
+    /* 展厅：点墙上的卡先把它请到前面，再点前面的大卡才打开 */
+    if (V2.currentScreen === 'library' && V2.state.library && V2.state.library.layout === 3 && !V2.state.library.select &&
+        el.classList && el.classList.contains('lib-card') && V2.hallFeature && V2.hallFeature(id)) return;
     if (V2.currentScreen === 'library' && V2.state.library && V2.state.library.select) {
       V2.libSelectToggle(id);
       return;

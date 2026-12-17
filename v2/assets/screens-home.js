@@ -9,10 +9,12 @@
   V2.state.library = V2.state.library || { filter: 'all', query: '', view: [], fanCur: null, slantOff: null, layout: 0, select: false, sel: {} };
   V2.state.collection = V2.state.collection || { curCat: '', i: 0 };
 
-  /* ══════════ 桌面 ══════════ */
+  /* ══════════ 桌面：螺旋卡（用户 2026-12-17：参考螺旋上升的照片卡） ══════════ */
+  const HELIX = { n: 16, step: 45, dy: 20, r: 128, tilt: -10, idle: -0.006 };
   function ringCardHtml(card, i) {
     const bg = V2.cardGradient(card, i);
-    return '<a class="rc" href="#/card/' + encodeURIComponent(card.id) + '?from=home" data-act="openCard" data-id="' + esc(card.id) + '" data-from="home" aria-label="' + esc(card.title) + '" style="transform:rotateY(' + (i * 30) + 'deg) translateZ(178px)">' +
+    const y = (i - (HELIX.n - 1) / 2) * HELIX.dy;
+    return '<a class="rc" href="#/card/' + encodeURIComponent(card.id) + '?from=home" data-act="openCard" data-id="' + esc(card.id) + '" data-from="home" data-k="' + i + '" aria-label="' + esc(card.title) + '" style="transform:rotateY(' + (i * HELIX.step) + 'deg) translateY(' + y.toFixed(1) + 'px) translateZ(' + HELIX.r + 'px)">' +
       '<span class="fc" style="background:' + bg + '"><span class="stk ring-emoji">' + V2.coverGlyph(card) + '</span><span class="ring-name">' + esc(card.title) + '</span></span>' +
       '<span class="fc bk" aria-hidden="true" style="background:' + bg + '"><span class="ring-emoji bk">' + V2.coverGlyph(card) + '</span></span>' +
       '</a>';
@@ -23,12 +25,12 @@
       '<span class="stk ring-emoji">' + V2.coverGlyph(card) + '</span><span class="ring-name">' + esc(card.title) + '</span></a>';
   }
   function ringHtml() {
-    const ring = V2.homeRing();
+    const ring = V2.homeRing(HELIX.n);
     if (!ring.length) return '<div class="home-empty">卡库里还没有卡。点右下角 ＋ 新建或导入。</div>';
     if (V2.depthLevel() === 0) {
       return '<div class="home-ribbon hscroll" aria-label="常用卡">' + ring.map(ribbonCardHtml).join('') + '</div>';
     }
-    return '<div class="ring-scene"><div class="ring-outer" id="ringOuter" style="transform:rotateX(-17deg) rotateY(' + (V2.state.home.ang || 0) + 'deg)">' +
+    return '<div class="ring-scene helix"><div class="ring-outer" id="ringOuter" style="transform:rotateX(' + HELIX.tilt + 'deg) rotateY(' + (V2.state.home.ang || 0) + 'deg)">' +
       '<div class="ring-spin" id="ringSpin">' + ring.map(ringCardHtml).join('') + '</div></div></div>';
   }
   V2.screens.home = function () {
@@ -68,7 +70,21 @@
     const s = homeState();
     s.ang = deg;
     const outer = document.getElementById('ringOuter');
-    if (outer) outer.style.transform = 'rotateX(-17deg) rotateY(' + deg + 'deg)';
+    if (outer) outer.style.transform = 'rotateX(' + HELIX.tilt + 'deg) rotateY(' + deg + 'deg)';
+    /* 景深：转到背面的卡渐暗，像照片沉进黑暗里 */
+    const faces = s._faces || [];
+    for (let k = 0; k < faces.length; k++) {
+      const c = Math.cos((faces[k].a + deg) * Math.PI / 180);
+      const t = Math.pow((c + 1) / 2, 1.2);            /* 1 = 正对，0 = 最远 */
+      const blur = Math.round((1 - t) * 6) / 2;          /* 0–3px，按 0.5 取整，少改样式 */
+      const bri = (0.55 + 0.45 * t).toFixed(2);
+      const key = blur + '|' + bri;
+      if (faces[k].key !== key) {
+        faces[k].key = key;
+        faces[k].el.style.filter = (blur ? 'blur(' + blur + 'px) ' : '') + 'brightness(' + bri + ')';
+        faces[k].el.style.opacity = (0.55 + 0.45 * t).toFixed(2);
+      }
+    }
   }
   function bindHome() {
     const wrap = document.getElementById('ringWrap');
@@ -77,37 +93,45 @@
     const s = homeState();
     if (depth === 0) return;
     const outer = document.getElementById('ringOuter');
-    const cards = wrap.querySelectorAll('.rc').length;
     if (!outer) return;
     if (s._raf) { cancelAnimationFrame(s._raf); s._raf = 0; }
+    s._faces = [];
+    wrap.querySelectorAll('.rc').forEach(function (rc) {
+      const a = Number(rc.dataset.k) * HELIX.step;
+      rc.querySelectorAll('.fc').forEach(function (fc) { s._faces.push({ el: fc, a: a }); });
+    });
+    const IDLE = V2.reduced() ? 0 : HELIX.idle;
     let drag = false, moved = false, startX = 0, startAng = 0, lastX = 0, lastT = 0, vel = 0, pid = null;
     function stopRaf() { if (s._raf) { cancelAnimationFrame(s._raf); s._raf = 0; } }
     function apply(ang) {
       const v = ((ang % 360) + 360) % 360;
       updateRingAngle(v);
     }
+    /* 一直转（慢慢自转 + 拖动后的惯性），拖动时由手指接管 */
     function tick(t) {
       if (!document.body.contains(outer)) { s._raf = 0; return; }
       const dt = Math.max(1, Math.min(50, t - lastT));
       lastT = t;
-      s.ang += vel * dt;
-      vel *= Math.pow(0.95, dt / 16.6667);
-      apply(s.ang);
-      if (Math.abs(vel) > 0.0008) s._raf = requestAnimationFrame(tick);
-      else { s._raf = 0; s.vel = 0; }
+      if (!drag) {
+        s.ang += vel * dt + IDLE * dt;
+        vel *= Math.pow(0.95, dt / 16.6667);
+        if (Math.abs(vel) < 0.0008) vel = 0;
+        apply(s.ang);
+      }
+      s._raf = requestAnimationFrame(tick);
     }
     function startInertia(v) {
-      if (V2.reduced() || !v) { s.vel = 0; return; }
+      if (V2.reduced() || !v) { s.vel = 0; vel = 0; return; }
       vel = V2.clamp(v, -0.35, 0.35);
       s.vel = vel;
-      if (!s._raf) { lastT = performance.now(); s._raf = requestAnimationFrame(tick); }
     }
+    apply(s.ang || 0);
+    lastT = performance.now(); s._raf = requestAnimationFrame(tick);
     wrap.addEventListener('pointerdown', function (e) {
       if (e.button !== undefined && e.button !== 0) return;
       if (!e.target.closest('.rc')) return;
       drag = true; moved = false; startX = e.clientX; startAng = s.ang; lastX = e.clientX; lastT = e.timeStamp; vel = 0;
       pid = e.pointerId;
-      stopRaf();
       try { wrap.setPointerCapture(pid); } catch (err) { /* ignore */ }
       wrap.classList.add('grabbing');
     });
@@ -208,6 +232,7 @@
     else if (st.filter === 'fav') base = base.filter(function (p) { return p.fav === true; });
     else if (st.filter === 'prompt') base = base.filter(function (p) { return p.type !== 'skill'; });
     else if (st.filter === 'skill') base = base.filter(function (p) { return p.type === 'skill'; });
+    if (st.cat) base = base.filter(function (p) { return (p.category || '未分类') === st.cat; });
     return V2.searchList(base, st.query);
   };
   function libCardHtml(p, index) {
@@ -237,12 +262,24 @@
     html += '<button type="button" class="chip' + (st.filter === 'fav' ? ' on' : '') + '" data-act="libFilter" data-filter="fav">收藏 <span class="chip-n">' + favN + '</span></button>';
     html += '<button type="button" class="chip' + (st.filter === 'prompt' ? ' on' : '') + '" data-act="libFilter" data-filter="prompt">Prompt <span class="chip-n">' + promptN + '</span></button>';
     html += '<button type="button" class="chip' + (st.filter === 'skill' ? ' on' : '') + '" data-act="libFilter" data-filter="skill">Skill <span class="chip-n">' + skillN + '</span></button>';
-    cats.order.forEach(function (c) {
-      html += '<button type="button" class="chip" data-act="openCollection" data-cat="' + esc(c) + '">' + esc(c) + ' <span class="chip-n">' + (cats.counts[c] || 0) + '</span></button>';
-    });
     html += '<button type="button" class="chip' + (st.filter === 'updated' ? ' on' : '') + '" data-act="libFilter" data-filter="updated">有更新 <span class="chip-n">' + updN + '</span></button>';
     return html;
   }
+  /* 分类：单独一行，原地筛选（和「全部 / 收藏 / Prompt / Skill」叠加）；选中后可「翻阅」进合集 */
+  function libCatRowHtml(st, cats) {
+    let html = '<button type="button" class="chip cat' + (!st.cat ? ' on' : '') + '" data-act="libCat" data-cat="">所有分类</button>';
+    cats.order.forEach(function (c) {
+      html += '<button type="button" class="chip cat' + (st.cat === c ? ' on' : '') + '" data-act="libCat" data-cat="' + esc(c) + '">' + esc(c) + ' <span class="chip-n">' + (cats.counts[c] || 0) + '</span></button>';
+    });
+    if (st.cat) html += '<button type="button" class="chip cat flip" data-act="openCollection" data-cat="' + esc(st.cat) + '">翻阅 ›</button>';
+    return html;
+  }
+  V2.actions.libCat = function (el) {
+    const st = libState();
+    st.cat = el.dataset.cat || '';
+    st.fanCur = null; st.slantOff = null; st.hallCur = null; st.hallCol = null;
+    V2.render();
+  };
   V2.screens.library = function (ctx) {
     const st = libState();
     if (ctx && ctx.params && typeof ctx.params.q === 'string') {
@@ -255,7 +292,7 @@
     const updN = V2.ghUpdateInfo().cardCount;
     const selMode = !!st.select;
     const selN = selMode ? Object.keys(st.sel || {}).filter(function (k) { return st.sel[k]; }).length : 0;
-    const modes = ['网格', '斜列', '扇形'];
+    const modes = ['网格', '斜列', '扇形', '展厅'];
     const filterHtml = selMode
       ? '<div class="lib-chips hscroll" aria-label="多选"><button type="button" class="chip" data-act="libSelectCancel">取消</button>' +
         '<button type="button" class="chip" id="libSelectAll" data-act="libSelectAll">' +
@@ -268,7 +305,9 @@
     const html = '<div class="screen library' + (selMode ? ' selmode' : '') + '" data-screen="library">' +
       V2.topBar('library') +
       '<div class="lib-filter">' + filterHtml + '</div>' +
-      '<div class="lib-area" id="libArea"><div class="lib-inner" id="libInner">' + libCardsHtml(st.view) + '</div></div>' +
+      (selMode ? '' : '<div class="lib-cats hscroll" aria-label="分类">' + libCatRowHtml(st, cups) + '</div>') +
+      '<div class="lib-area" id="libArea"><div class="lib-inner" id="libInner">' + libCardsHtml(st.view) + '</div>' +
+      '<div class="hall-feature" id="hallFeature" hidden></div></div>' +
       '<div class="fade-bottom" aria-hidden="true"></div>' +
       '<div class="lib-modes g" role="group" aria-label="排列方式">' + modes.map(function (n, i) {
         return '<button type="button" class="seg lg' + (st.layout === i ? ' on' : '') + '" data-act="libMode" data-m="' + i + '" aria-pressed="' + (st.layout === i) + '">' + n + '</button>';
@@ -303,8 +342,10 @@
     const cards = Array.prototype.slice.call(inner.querySelectorAll('.lib-card'));
     const mode = st.layout;
     area.classList.toggle('mode-grid', mode === 0);
+    area.classList.toggle('mode-hall', mode === 3);
     area.classList.toggle('mode-3d', mode !== 0);
     area.style.perspective = mode === 0 ? 'none' : '900px';
+    area.style.perspectiveOrigin = mode === 3 ? '50% 25%' : '';
     area.style.overflowY = mode === 0 ? 'auto' : 'hidden';
     inner.style.position = mode === 0 ? 'relative' : 'absolute';
     inner.style.inset = mode === 0 ? '' : '0';
@@ -330,6 +371,31 @@
         el.style.visibility = on ? 'visible' : 'hidden';
         el.style.pointerEvents = on ? 'auto' : 'none';
       });
+    } else if (mode === 3) {
+      /* 展厅：从里面看一面弧形照片墙，三行；前面浮一张放大的卡（图二的感觉） */
+      const n = cards.length;
+      const maxCol = Math.max(0, Math.ceil(n / 3) - 1);
+      /* 第一次进展厅从第 3 列开始，左右两边都有墙 */
+      if (st.hallCur === undefined || st.hallCur === null) st.hallCur = Math.min(n - 1, Math.min(2, maxCol) * 3);
+      st.hallCur = V2.clamp(Math.round(Number(st.hallCur) || 0), 0, Math.max(0, n - 1));
+      if (typeof st.hallCol !== 'number' || !isFinite(st.hallCol)) st.hallCol = Math.floor(st.hallCur / 3);
+      st.hallCol = V2.clamp(st.hallCol, 0, maxCol);
+      const R = 320, Z0 = 330, STEP = 18;
+      cards.forEach(function (el, i) {
+        const col = Math.floor(i / 3), row = i % 3;
+        const a = (col - st.hallCol) * STEP;
+        const on = Math.abs(a) <= 52;
+        const rad = a * Math.PI / 180;
+        const x = 195 - 50 + R * Math.sin(rad), z = -Z0 + R * (1 - Math.cos(rad)), y = -16 + row * 142;
+        el.style.width = '100px'; el.style.height = '134px'; el.style.setProperty('--fs', '40px');
+        el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y + 'px,' + z.toFixed(1) + 'px) rotateY(' + (-a).toFixed(1) + 'deg)';
+        el.style.zIndex = String(10 - Math.abs(Math.round(a / STEP)));
+        el.style.opacity = on ? (i === st.hallCur ? '1' : '.78') : '0';
+        el.style.visibility = on ? 'visible' : 'hidden';
+        el.style.pointerEvents = on ? 'auto' : 'none';
+        el.classList.toggle('hall-on', i === st.hallCur);
+      });
+      paintHallFeature();
     } else {
       const cur = st.fanCur || 0;
       cards.forEach(function (el, i) {
@@ -346,15 +412,45 @@
         el.style.pointerEvents = on ? 'auto' : 'none';
       });
     }
+    if (mode !== 3) {
+      const hf = document.getElementById('hallFeature');
+      if (hf) hf.hidden = true;
+      cards.forEach(function (el) { el.classList.remove('hall-on'); });
+    }
     if (inner.querySelector('.lib-empty')) {
       inner.style.height = mode === 0 ? '580px' : '100%';
     }
   }
   V2.libApplyLayout = applyLibLayout;
+  function paintHallFeature() {
+    const st = libState();
+    const hf = document.getElementById('hallFeature');
+    if (!hf) return;
+    const p = st.view[st.hallCur];
+    if (!p) { hf.hidden = true; return; }
+    hf.hidden = false;
+    if (hf.dataset.id === String(p.id)) return;
+    hf.dataset.id = String(p.id);
+    hf.innerHTML = '<button type="button" class="hf-card" data-act="openCard" data-id="' + esc(p.id) + '" data-from="library" style="background:' + V2.cardGradient(p, st.hallCur) + '">' +
+      '<span class="hf-kind">' + esc(V2.typeLabel(p)) + ' · ' + esc(p.category || '未分类') + '</span>' +
+      '<span class="hf-glass"><b class="hf-title">' + esc(p.title) + '</b>' +
+      (p.note ? '<span class="hf-note">' + esc(p.note) + '</span>' : '') +
+      '<span class="hf-open">打开这张 ›</span></span></button>';
+    hf.classList.remove('hf-in'); void hf.offsetWidth; hf.classList.add('hf-in');
+  }
+  /* 把第 id 张请到展厅前面；已经在前面就返回 false（交给打开） */
+  V2.hallFeature = function (id) {
+    const st = libState();
+    const i = st.view.findIndex(function (p) { return String(p.id) === String(id); });
+    if (i < 0 || i === st.hallCur) return false;
+    st.hallCur = i; st.hallCol = Math.floor(i / 3);
+    applyLibLayout(true);
+    return true;
+  };
   function paintLib(resetCursors) {
     const st = libState();
     st.view = V2.libViewList();
-    if (resetCursors) { st.fanCur = null; st.slantOff = null; }
+    if (resetCursors) { st.fanCur = null; st.slantOff = null; st.hallCur = null; st.hallCol = null; }
     const inner = document.getElementById('libInner');
     if (!inner) return;
     inner.innerHTML = libCardsHtml(st.view);
@@ -382,7 +478,7 @@
     const st = libState();
     const f = el.dataset.filter || 'all';
     st.filter = f;
-    st.fanCur = null; st.slantOff = null;
+    st.fanCur = null; st.slantOff = null; st.hallCur = null; st.hallCol = null;
     V2.render();
   };
   function selectedLibIds() {
@@ -449,7 +545,7 @@
   V2.actions.libMode = function (el) {
     const st = libState();
     const m = Number(el.dataset.m);
-    if (!(m >= 0 && m <= 2)) return;
+    if (!(m >= 0 && m <= 3)) return;
     st.layout = m;
     V2.patchPrefs({ libLayout: m });
     document.querySelectorAll('.lib-modes .seg').forEach(function (b) {
@@ -552,7 +648,7 @@
       start = { x: e.clientX, y: e.clientY, card: cardEl ? cardEl.dataset.id : '', mode: st.layout };
       moved = false; dragging = false; mode0 = st.layout; longPressed = false;
       pid = e.pointerId;
-      live = mode0 === 1 ? (st.slantOff || 0) : (st.fanCur || 0);
+      live = mode0 === 1 ? (st.slantOff || 0) : (mode0 === 3 ? (st.hallCol || 0) : (st.fanCur || 0));
       base = live;
       clearTimer();
       if (start.card) {
@@ -578,9 +674,11 @@
           area.classList.add('no-trans');
         }
         e.preventDefault();
-        const dir = mode0 === 1 ? 66 : 120;
+        const dir = mode0 === 1 ? 66 : (mode0 === 3 ? 70 : 120);
         live = base + (-dx) / dir;
-        if (mode0 === 1) {
+        if (mode0 === 3) {
+          st.hallCol = V2.clamp(live, 0, Math.max(0, Math.ceil(st.view.length / 3) - 1));
+        } else if (mode0 === 1) {
           st.slantOff = V2.clamp(live, 0, Math.max(0, st.view.length - 12));
         } else {
           const n = st.view.length;
@@ -604,7 +702,13 @@
         V2.suppressClick(380);
         area.classList.remove('no-trans');
         const step = dx < -40 ? 1 : (dx > 40 ? -1 : 0);
-        if (mode0 === 1) {
+        if (mode0 === 3) {
+          const maxCol = Math.max(0, Math.ceil(st.view.length / 3) - 1);
+          let target = Math.round(base + (-dx) / 70);
+          if (target === Math.round(base) && step) target = Math.round(base) + step;
+          st.hallCol = V2.clamp(target, 0, maxCol);
+          st.hallCur = Math.min(st.view.length - 1, st.hallCol * 3 + (st.hallCur % 3));
+        } else if (mode0 === 1) {
           st.slantOff = V2.clamp(base + step, 0, Math.max(0, st.view.length - 12));
         } else {
           const n = st.view.length;
@@ -645,7 +749,7 @@
         '</button>';
     }).join('');
     const thumbs = list.map(function (p, i) {
-      return '<button type="button" class="th" data-act="flowPick" data-idx="' + i + '" aria-label="' + esc(p.title) + '" style="background:' + V2.catColor(p.category) + '">' + V2.coverGlyph(p) + '</button>';
+      return '<button type="button" class="th" data-act="flowPick" data-idx="' + i + '" aria-label="' + esc(p.title) + '" style="background:' + (V2.cardStyle() === 'photo' ? V2.cardGradient(p, i) : V2.catColor(p.category)) + '">' + V2.coverGlyph(p) + '</button>';
     }).join('');
     const html = '<div class="screen grad collection" data-screen="collection">' +
       '<header class="coll-top">' +
