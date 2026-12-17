@@ -1037,8 +1037,12 @@ button.import-pill{cursor:pointer}
 
 /* 螺旋：卡片沿螺旋线排两圈，由 JS 驱动自转（不用 CSS 动画，才能算景深） */
 .ring-scene.helix .ring-spin{animation:none}
-.home .ring-wrap:not(.flat){top:212px;height:420px;perspective:820px}
-.ring-scene.helix .rc{width:78px;height:104px;left:-39px;top:-52px}
+/* 用户 2026-12-17：桌面去掉标题和三格，螺旋占满中间 */
+.home .ring-wrap:not(.flat){top:112px;height:640px;perspective:900px}
+.home .ring-wrap.flat{top:112px;height:640px}
+.home .home-glow{top:180px;width:520px;height:520px;margin-left:-260px}
+.ring-scene.helix .rc{width:94px;height:126px;left:-47px;top:-63px}
+.ring-scene.helix .ring-name{font-size:10.5px}
 
 /* ══════════ 卡库：分类行 + 展厅 ══════════ */
 .lib-cats{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:8px 16px 0}

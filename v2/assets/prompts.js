@@ -685,18 +685,6 @@
     return ring;
   };
 
-  /* 桌面「接着用」：最近用过的一张；从没用过时给「今日一张」（内置卡按日期轮换，同一天固定） */
-  V2.homeNext = function () {
-    const all = V2.allPrompts();
-    let last = null;
-    all.forEach(function (x) { if ((x.lastUsedAt || 0) > 0 && (!last || x.lastUsedAt > last.lastUsedAt)) last = x; });
-    if (last) return { card: last, label: '接着用' };
-    const pool = all.filter(function (x) { return x.builtin; });
-    if (!pool.length) return all.length ? { card: all[0], label: '今日一张' } : null;
-    const d = new Date(); const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
-    return { card: pool[(day * 7) % pool.length], label: '今日一张' };
-  };
-
   /* ══════════ 历史版本（izy.pv） ══════════ */
   V2.historyMap = function () {
     const pv = store.get(LS.pv, {});

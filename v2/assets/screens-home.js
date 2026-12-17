@@ -10,7 +10,7 @@
   V2.state.collection = V2.state.collection || { curCat: '', i: 0 };
 
   /* ══════════ 桌面：螺旋卡（用户 2026-12-17：参考螺旋上升的照片卡） ══════════ */
-  const HELIX = { n: 16, step: 45, dy: 20, r: 128, tilt: -10, idle: -0.006 };
+  const HELIX = { n: 20, step: 45, dy: 21.3, r: 138, tilt: -9, idle: -0.006 };  /* 用户 2026-12-17：对比 12/16/20/24 后定 20 张（每圈 8 张，2.5 圈） */
   function ringCardHtml(card, i) {
     const bg = V2.cardGradient(card, i);
     const y = (i - (HELIX.n - 1) / 2) * HELIX.dy;
@@ -36,33 +36,12 @@
   V2.screens.home = function () {
     V2.state.home.query = '';
     const ring = V2.homeRing();
-    const spend = V2.ledgerSpend();
-    const cheapest = V2.cheapestVendor();
-    const updInfo = V2.ghUpdateInfo();
-    const ghN = updInfo.cardCount;
-    const firstRepo = updInfo.repos[0] || '';
-    const next = V2.homeNext();
-    const hasLedger = V2.keys().length > 0 || V2.mySubs().length > 0;
-    /* 三格（用户 2026-12-17）：第一格直接能用；第二格有账才显示花销；第三格有订阅更新才显示 GitHub，否则显示比价 */
-    const cap1 = next
-      ? '<a class="g home-cap" href="#/card/' + encodeURIComponent(next.card.id) + '?from=home" data-act="openCard" data-id="' + esc(next.card.id) + '" data-from="home"><span>' + next.label + '</span><b class="cap-t">' + esc(next.card.title) + '</b></a>'
-      : '<a class="g home-cap" href="#/import" data-act="openImport"><span>卡库</span><b>去建第一张</b></a>';
-    const cap2 = hasLedger
-      ? '<a class="g home-cap" href="#/ledger" data-act="space" data-name="ledger"><span>本月花销</span><b>' + esc(V2.money2(spend.total)) + '</b></a>'
-      : '<a class="g home-cap" href="#/ledger" data-act="space" data-name="ledger"><span>AI 花销</span><b>记一笔 ›</b></a>';
-    const cap3 = ghN > 0
-      ? '<a class="g home-cap" href="#/import" data-act="openImport"' + (firstRepo ? ' data-repo="' + esc(firstRepo) + '"' : '') + '><span>GitHub</span><b>' + ghN + ' 张有更新</b></a>'
-      : '<a class="g home-cap" href="#/ledger" data-act="space" data-name="ledger"><span>最省的模型</span><b>' + esc(cheapest || '—') + '</b></a>';
     const depth = V2.depthLevel();
     const html = '<div class="screen dark home" data-screen="home">' +
       '<div class="home-glow" aria-hidden="true"></div>' +
       V2.topBar('home') +
-      '<div class="home-title"><h1>今天，<br>想用哪一张？</h1><p>拖动卡环挑一张，或者直接在下面说</p></div>' +
       (depth === 0 ? '' : '<div class="ring-wrap" id="ringWrap" aria-label="常用卡环">' + ringHtml() + '</div>') +
       (depth === 0 ? '<div class="ring-wrap flat" id="ringWrap">' + ringHtml() + '</div>' : '') +
-      '<div class="home-caps">' +
-      cap1 + cap2 + cap3 +
-      '</div>' +
       '<div class="home-bottom">' +
       '<label class="g home-search"><span class="home-search-ic">' + V2.icon('search', 20, 2) + '</span>' +
       '<input id="homeSearch" data-input="homeSearch" aria-label="搜索或下指令" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder=""></label>' +
