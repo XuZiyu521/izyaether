@@ -1190,3 +1190,8 @@ button.import-pill{cursor:pointer}
 /* 展厅：两侧越弯越暗，像墙在光线外 */
 .lib-area.mode-hall .lib-card::after{content:'';position:absolute;inset:0;border-radius:inherit;background:#000;opacity:var(--hdim,0);pointer-events:none;transition:opacity .45s;z-index:3}
 .lib-area.mode-hall .lib-card{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 22px 30px -18px rgba(10,8,6,.7)}
+/* 展厅能点（用户 2026-12-17：想选某列第二行却换不了）：
+   墙在 z<0，平面容器 lib-inner 挡在前面吃掉了点击 → 让容器不接点击，卡片自己接；
+   大卡挪到墙下面，三行都露出来、都能点 */
+.lib-area.mode-hall .lib-inner{pointer-events:none}
+.hall-feature{top:342px;height:178px}

@@ -373,7 +373,7 @@
         const a = (col - st.hallCol) * STEP;
         const on = Math.abs(a) <= 80;
         const rad = a * Math.PI / 180;
-        const x = 195 - 50 + R * Math.sin(rad), z = -Z0 + R * (1 - Math.cos(rad)), y = -16 + row * 142;
+        const x = 195 - 50 + R * Math.sin(rad), z = -Z0 + R * (1 - Math.cos(rad)), y = -40 + row * 142;
         el.style.width = '100px'; el.style.height = '134px'; el.style.setProperty('--fs', '40px');
         el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y + 'px,' + z.toFixed(1) + 'px) rotateY(' + (-a).toFixed(1) + 'deg)';
         el.style.zIndex = String(10 - Math.abs(Math.round(a / STEP)));
