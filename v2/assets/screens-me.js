@@ -7,7 +7,6 @@
   V2.state = V2.state || {};
   const LANG_LABELS = { 'zh-CN': '简体中文', 'zh-TW': '繁體中文', 'en-US': 'English', 'ja-JP': '日本語', 'ko-KR': '한국어', 'de-DE': 'Deutsch', 'es-ES': 'Español', 'fr-FR': 'Français', 'ru-RU': 'Русский' };
   const LANGS = Object.keys(LANG_LABELS);
-  const THEMES = [['light', '纸面'], ['dark', '剧场黑'], ['system', '跟随系统']];
   const DEPTHS = ['关', '轻', '标准', '沉浸'];
   function planInfo() {
     const plan = V2.store.get(V2.LS.pro, '');
@@ -39,7 +38,7 @@
       prefsSet: V2.hasPrefs(),
       backupText: backupText, trash: V2.trashCount(),
       accountText: logged ? '已登录' : '未登录',
-      themeRaw: V2.themeRaw() === 'paper' ? 'light' : V2.themeRaw(), depth: V2.depthLevel(), glass: V2.glassLevel()
+      themeRaw: V2.themeId(), depth: V2.depthLevel(), glass: V2.glassLevel()
     };
   }
   function rowsHtml(d) {
@@ -75,9 +74,17 @@
       '<span class="stk3 me-card-emoji" aria-hidden="true">🃏</span>' +
       '</div></div>' +
       '<section class="me-panel">' +
-      '<div class="segwrap me-themes">' + THEMES.map(function (t) { return '<button type="button" class="seg' + (d.themeRaw === t[0] ? ' on' : '') + '" data-act="meTheme" data-mode="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<span class="me-3dlabel" style="margin-top:0">主题</span>' +
+      '<div class="me-swatches">' + V2.THEMES.map(function (t) {
+        return '<button type="button" class="me-sw' + (d.themeRaw === t.id ? ' on' : '') + '" data-act="meTheme" data-mode="' + t.id + '" aria-label="' + t.name + '">' +
+          '<span class="me-sw-dot ' + t.base + '" style="background:' + t.bg + '"></span><span class="me-sw-name">' + t.name + '</span></button>';
+      }).join('') +
+      '<button type="button" class="me-sw' + (d.themeRaw === 'system' ? ' on' : '') + '" data-act="meTheme" data-mode="system" aria-label="跟随系统"><span class="me-sw-dot sys"></span><span class="me-sw-name">跟随系统</span></button>' +
+      '</div>' +
       '<span class="me-3dlabel">卡面</span>' +
       '<div class="segwrap me-cardstyle">' + [['photo', '照片'], ['minimal', '简约'], ['sticker', '贴纸']].map(function (t) { return '<button type="button" class="seg' + (V2.cardStyle() === t[0] ? ' on' : '') + '" data-act="meCardStyle" data-style="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<span class="me-3dlabel">照片色调</span>' +
+      '<div class="segwrap me-cardstyle">' + [['color', '彩色'], ['mono', '黑白']].map(function (t) { return '<button type="button" class="seg' + (V2.photoTone() === t[0] ? ' on' : '') + '" data-act="mePhotoTone" data-tone="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<label class="me-glass"><span class="me-glasslbl"><span>玻璃 · 清透</span><b id="meGlassVal">' + d.glass + '</b><span>磨砂</span></span>' +
       '<input id="meGlass" type="range" min="0" max="100" value="' + d.glass + '" data-input="meGlass" aria-label="玻璃强度"></label>' +
       '<span class="me-3dlabel">3D 强度</span>' +
@@ -99,11 +106,16 @@
   }
   V2.actions.meTheme = function (el) {
     const mode = el.dataset.mode;
-    if (mode !== 'light' && mode !== 'dark' && mode !== 'system') return;
+    if (mode !== 'system' && !V2.themeInfo(mode)) return;
     V2.setThemeMode(mode);
     const theme = V2.themeFor('me');
     V2.applyStageChrome(theme);
-    document.querySelectorAll('.me-themes .seg').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === mode); });
+    document.querySelectorAll('.me-swatches .me-sw').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === mode); });
+  };
+  V2.actions.mePhotoTone = function (el) {
+    V2.patchPrefs({ photoTone: el.dataset.tone === 'mono' ? 'mono' : 'color' });
+    document.querySelectorAll('[data-act="mePhotoTone"]').forEach(function (b) { b.classList.toggle('on', b.dataset.tone === V2.photoTone()); });
+    V2.toast(V2.photoTone() === 'mono' ? '照片换成黑白' : '照片换成彩色');
   };
   V2.actions.meCardStyle = function (el) {
     V2.setCardStyle(el.dataset.style);

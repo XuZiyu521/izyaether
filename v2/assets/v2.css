@@ -1058,3 +1058,29 @@ button.import-pill{cursor:pointer}
 .hf-title{font:700 17px/1.25 'Noto Sans SC',sans-serif}
 .hf-note{font-size:11.5px;line-height:1.45;opacity:.78;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hf-open{font-size:11.5px;font-weight:600;opacity:.92}
+
+/* ══════════ 主题色调（底色仍是纸面 / 深色两套 token，这里只换背景系颜色） ══════════ */
+#stage[data-theme="paper"][data-tint="sand"]{--bg:#ebe2d3;--dots:radial-gradient(rgba(70,45,20,.14) 1px,transparent 1.2px);--soft:#f3ece1;--soft2:#efe6d8;--line2:#efe6d8;--track:#efe6d8;--sheet-bg:#f8f3ea;
+  --fade:linear-gradient(180deg,rgba(235,226,211,0),#ebe2d3 62%);--fade60:linear-gradient(180deg,rgba(235,226,211,0),#ebe2d3 60%);--bar-bg:rgba(235,226,211,.8)}
+#stage[data-theme="paper"][data-tint="mist"]{--bg:#e2e7ec;--dots:radial-gradient(rgba(20,40,70,.13) 1px,transparent 1.2px);--soft:#ecf0f3;--soft2:#e7ebef;--line2:#e7ebef;--track:#e7ebef;--sheet-bg:#f4f6f8;
+  --fade:linear-gradient(180deg,rgba(226,231,236,0),#e2e7ec 62%);--fade60:linear-gradient(180deg,rgba(226,231,236,0),#e2e7ec 60%);--bar-bg:rgba(226,231,236,.8)}
+#stage[data-theme="paper"][data-tint="sage"]{--bg:#e1e8df;--dots:radial-gradient(rgba(25,55,35,.13) 1px,transparent 1.2px);--soft:#ebf0e9;--soft2:#e6ece4;--line2:#e6ece4;--track:#e6ece4;--sheet-bg:#f3f6f2;
+  --fade:linear-gradient(180deg,rgba(225,232,223,0),#e1e8df 62%);--fade60:linear-gradient(180deg,rgba(225,232,223,0),#e1e8df 60%);--bar-bg:rgba(225,232,223,.8)}
+#stage[data-theme="dark"][data-tint="navy"]{--bg:#0a1120;--fade:linear-gradient(180deg,rgba(10,17,32,0),#0a1120 62%);--fade60:linear-gradient(180deg,rgba(10,17,32,0),#0a1120 60%);--sheet-bg:#121a2b;--bar-bg:rgba(10,17,32,.8)}
+#stage[data-theme="dark"][data-tint="forest"]{--bg:#0a130f;--fade:linear-gradient(180deg,rgba(10,19,15,0),#0a130f 62%);--fade60:linear-gradient(180deg,rgba(10,19,15,0),#0a130f 60%);--sheet-bg:#121c17;--bar-bg:rgba(10,19,15,.8)}
+#stage[data-theme="dark"][data-tint="cocoa"]{--bg:#140f0b;--fade:linear-gradient(180deg,rgba(20,15,11,0),#140f0b 62%);--fade60:linear-gradient(180deg,rgba(20,15,11,0),#140f0b 60%);--sheet-bg:#1d1712;--bar-bg:rgba(20,15,11,.8)}
+#stage[data-theme="dark"][data-tint] .screen.dark,#stage[data-theme="dark"][data-tint] .home,#stage[data-theme="dark"][data-tint] .share-screen,#stage[data-theme="dark"][data-tint] .import-screen{background-color:var(--bg)}
+#stage[data-theme="dark"][data-tint=""] .screen.dark{background-color:#050506}
+/* 深色色调加一层很淡的同色光晕，比纯色更有空气感 */
+#stage[data-theme="dark"][data-tint="navy"] .home-glow{background:radial-gradient(circle,rgba(90,130,220,.16),transparent 65%)}
+#stage[data-theme="dark"][data-tint="forest"] .home-glow{background:radial-gradient(circle,rgba(90,180,130,.13),transparent 65%)}
+#stage[data-theme="dark"][data-tint="cocoa"] .home-glow{background:radial-gradient(circle,rgba(220,150,90,.14),transparent 65%)}
+.me-swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 4px;margin-top:8px}
+.me-sw{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:4px 0;cursor:pointer;color:var(--ink)}
+.me-sw-dot{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1),0 4px 10px -6px rgba(0,0,0,.4);position:relative}
+.me-sw-dot.dark{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 4px 10px -6px rgba(0,0,0,.5)}
+.me-sw-dot.sys{background:linear-gradient(135deg,#efede8 50%,#050506 50%)}
+.me-sw-name{font-size:11px;color:var(--muted);white-space:nowrap}
+.me-sw.on .me-sw-dot{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
+.me-sw.on .me-sw-name{color:var(--ink);font-weight:700}
+#stage[data-theme="paper"][data-tint="sand"] .screen.grad,#stage[data-theme="paper"][data-tint="mist"] .screen.grad,#stage[data-theme="paper"][data-tint="sage"] .screen.grad{background-color:var(--bg);background-image:linear-gradient(180deg,var(--soft),var(--bg))}

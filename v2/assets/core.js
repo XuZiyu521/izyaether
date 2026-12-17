@@ -120,6 +120,7 @@
     const stage = document.getElementById('stage');
     if (stage) stage.dataset.cards = V2.cardStyle();
   };
+  V2.photoTone = function () { return V2.getPrefs().photoTone === 'mono' ? 'mono' : 'color'; };
   V2.customColors = function () { return V2.cardStyle() === 'sticker' ? V2.CUSTOM_COLORS : V2.MUTED_CUSTOM; };
   V2.catColor = function (cat) {
     const map = V2.cardStyle() === 'sticker' ? V2.CAT_COLORS : V2.MUTED_COLORS;
@@ -253,11 +254,29 @@
     const v = Number(V2.getPrefs().libLayout);
     return isFinite(v) ? V2.clamp(Math.round(v), 0, 3) : 0;
   };
-  V2.themeRaw = function () {
+  /* 主题：两种底（纸面 / 深色）各带几种色调（用户 2026-12-17：主题多做几种） */
+  V2.THEMES = [
+    { id: 'paper', name: '纸面', base: 'paper', bg: '#efede8' },
+    { id: 'sand', name: '暖砂', base: 'paper', bg: '#ebe2d3' },
+    { id: 'mist', name: '雾蓝', base: 'paper', bg: '#e2e7ec' },
+    { id: 'sage', name: '青瓷', base: 'paper', bg: '#e1e8df' },
+    { id: 'dark', name: '剧场黑', base: 'dark', bg: '#050506' },
+    { id: 'navy', name: '午夜蓝', base: 'dark', bg: '#0a1120' },
+    { id: 'forest', name: '墨绿', base: 'dark', bg: '#0a130f' },
+    { id: 'cocoa', name: '可可', base: 'dark', bg: '#140f0b' }
+  ];
+  V2.themeInfo = function (id) { return V2.THEMES.filter(function (t) { return t.id === id; })[0] || null; };
+  V2.themeId = function () {
     const v = store.get(V2.LS.theme, null);
-    if (v === 'light' || v === 'paper') return 'paper';
-    if (v === 'dark') return 'dark';
-    if (v === 'system') return 'system';
+    if (v === 'light') return 'paper';
+    if (v === 'system' || V2.themeInfo(v)) return v;
+    return 'paper';
+  };
+  V2.themeRaw = function () {
+    const id = V2.themeId();
+    if (id === 'system') return 'system';
+    const t = V2.themeInfo(id);
+    if (t) return t.base;
     /* 用户 2026-12-17 改为默认纸面（此前 12-14 定的是深色）；深色仍可在「我」里切换 */
     return 'paper';
   };
@@ -288,8 +307,12 @@
     if (!stage) return;
     stage.dataset.theme = theme === 'dark' ? 'dark' : 'paper';
     stage.dataset.cards = V2.cardStyle();
+    /* 色调只在底色一致时生效：选「午夜蓝」时纸面屏仍是纸面，深色屏换成午夜蓝 */
+    const t = V2.themeInfo(V2.themeId());
+    const tint = t && t.base === stage.dataset.theme && t.id !== 'paper' && t.id !== 'dark' ? t : null;
+    stage.dataset.tint = tint ? tint.id : '';
     stage.style.setProperty('--g', String(V2.glassLevel()));
-    if (document.body) document.body.style.setProperty('--page-bg', theme === 'dark' ? '#050506' : '#efede8');
+    if (document.body) document.body.style.setProperty('--page-bg', tint ? tint.bg : (theme === 'dark' ? '#050506' : '#efede8'));
   };
   V2.depthAmp = function (d) { return [0, 4, 12, 24][d == null ? V2.depthLevel() : d] || 0; };
   V2.depthNotes = [

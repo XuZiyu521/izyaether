@@ -125,7 +125,7 @@
     ['ai', /AI|模型|提示词|Prompt|Agent|GPT|Claude/i], ['life', /生活|咖啡|菜谱|做饭|家务|购物|育儿|健康|睡眠/]
   ];
   const PHOTO_CAT = { '写作': 'write', '科研论文': 'paper', '改代码': 'code', 'AI 前沿': 'ai', '职场': 'work', '学习': 'study', '生活': 'life', '翻译': 'translate', '数据分析': 'data' };
-  V2.photoUrl = function (file) { return 'assets/covers/' + file + '.webp'; };
+  V2.photoUrl = function (file) { return 'assets/covers/' + (V2.photoTone() === 'mono' ? 'mono/' : '') + file + '.webp'; };
   V2.customPhoto = function (id) {
     const m = store.get(LS.photos, {});
     return (id && m && typeof m === 'object' && typeof m[id] === 'string' && /^data:image\//.test(m[id])) ? m[id] : '';
