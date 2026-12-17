@@ -17,22 +17,24 @@
     '📖', '📍', '🎒', '💪', '🥗', '🏃', '💰', '🧘', '🌿', '📋',
     '🗂️', '✅', '📌', '📆', '📉', '📨', '🖌️', '🧑‍💻', '🛒', '🎬'
   ];
+  /* 关键词顺序：具体的（健身、旅行、日历、Skill）排在泛词（计划、设计）前面，否则「健身计划」会配到周报图标 */
   const KEYWORD_COVERS = [
-    [/动画|动效|过渡|手势|跟手|弹簧|编排/, ['🌀', '👆', '🎼', '🎛️', '🪄', '🫧']],
-    [/前端|界面|网页|设计|UI|logo|海报|插画/, ['🎨', '🧩', '🖌️', '🧵']],
-    [/周报|汇报|PPT|总结|计划|复盘/, ['📊', '📅', '📈', '📝']],
-    [/费曼|讲解|教学|学习|学会|课程|导师|老师|出题|考试/, ['🎓', '🧠', '📚', '💡', '🪄']],
-    [/skill|Skill|生成器|工作流|流程|SOP|清单/, ['🧪', '🧩', '⚙️', '🛠️', '📋']],
-    [/旅行|行程|旅游|路线/, ['🧳', '🗺️', '📍', '🎒']],
-    [/内容日历|日历|排期|选题|内容计划/, ['📅', '📆', '📌']],
+    [/改写|去 ?AI ?味|润色|改得像人/, ['✍️']],
+    [/动画|动效|过渡|手势|跟手|弹簧|编排/, ['🌀', '👆', '🎼', '🪄']],
     [/健身|增肌|减脂|运动|跑步/, ['🏋️', '💪', '🥗', '🏃']],
-    [/代码|编程|开发|审查|调试|Bug|重构|测试|仓库|commit|git/i, ['🔍', '🐛', '⚙️', '🧪', '🧑‍💻']],
-    [/标题|文案|写作|文章|改写|笔记|公众号|小红书|故事|口播/, ['✍️', '💡', '📝', '📰', '📖']],
-    [/论文|科研|文献|实验|审稿|学术|期刊/, ['📄', '🔬', '🧬', '📊', '📚']],
-    [/邮件|简历|面试|求职|岗位|JD/, ['💌', '📄', '💼', '📨']],
+    [/旅行|行程|旅游|路线/, ['🧳', '📍', '🎒', '🧭']],
+    [/内容日历|日历|排期|选题|内容计划/, ['📅', '📆', '📌']],
+    [/skill|Skill|生成器|工作流|SOP|清单/, ['🧪', '🧩', '⚙️', '🛠️', '📋']],
+    [/代码|编程|开发|审查|调试|Bug|重构|测试|仓库|commit|git/i, ['🔍', '🐛', '⚙️', '🧑‍💻', '🛠️']],
+    [/前端|界面|网页|UI|logo|海报|插画|设计/, ['🎨', '🖌️']],
+    [/费曼|讲解|教学|学习|学会|课程|导师|老师|出题|考试/, ['🎓', '🧠', '📚', '💡']],
+    [/论文|科研|文献|实验|审稿|学术|期刊/, ['📄', '🔬', '🧬', '📚']],
+    [/邮件|简历|面试|求职|岗位|JD/, ['💌', '💼', '📨', '✉️']],
     [/翻译|英文|英语|日语|多语言/, ['🌐', '🗣️', '📖']],
-    [/数据|统计|图表|分析|可视化/, ['📊', '📈', '📉', '🧮']],
-    [/食谱|做饭|理财|情绪|睡眠|健康|生活/, ['🍳', '💰', '🧘', '🌿', '🛒']]
+    [/数据|统计|图表|可视化/, ['📈', '📉', '🧮', '📊']],
+    [/食谱|做饭|理财|情绪|睡眠|健康|生活/, ['🍳', '💰', '🧘', '🌿', '🛒']],
+    [/标题|文案|写作|文章|改写|笔记|公众号|小红书|故事|口播/, ['✍️', '💡', '📝', '📰', '📖']],
+    [/周报|汇报|PPT|总结|计划|复盘|分析/, ['📊', '📈', '📋', '🎯']]
   ];
   const CAT_FALLBACK = {
     '写作': ['✍️', '📝', '📰', '💡', '💌', '📖'],
@@ -50,20 +52,23 @@
     return i < 0 ? null : i;
   }
   V2.defaultCoverIndex = function (card) {
-    const text = [card && card.title, card && card.note, card && (card.tags || []).join(' ')].join(' ');
-    for (let i = 0; i < KEYWORD_COVERS.length; i++) {
-      if (!KEYWORD_COVERS[i][0].test(text)) continue;
-      const arr = KEYWORD_COVERS[i][1];
-      for (let j = 0; j < arr.length; j++) {
-        const ix = coverIndexOf(arr[j]);
-        if (ix !== null) return ix;
-      }
-    }
-    const fb = CAT_FALLBACK[(card && card.category) || ''];
-    if (fb) {
-      const ix = coverIndexOf(fb[0]);
+    /* 先只看标题；标题匹配不到再看简介和标签（简介里常有「代码」「测试」这类泛词） */
+    const title = String((card && card.title) || '');
+    const text = [title, card && card.note, card && (card.tags || []).join(' ')].join(' ');
+    let hit = -1;
+    for (let i = 0; i < KEYWORD_COVERS.length && hit < 0; i++) if (KEYWORD_COVERS[i][0].test(title)) hit = i;
+    for (let i = 0; i < KEYWORD_COVERS.length && hit < 0; i++) if (KEYWORD_COVERS[i][0].test(text)) hit = i;
+    const seed = V2.hash(String((card && card.id) || '') + '|' + title);
+    const pick = function (list) {
+      const arr = (list || []).filter(function (e) { return coverIndexOf(e) !== null; });
+      return arr.length ? coverIndexOf(arr[seed % arr.length]) : null;
+    };
+    if (hit >= 0) {
+      const ix = pick(KEYWORD_COVERS[hit][1]);
       if (ix !== null) return ix;
     }
+    const fbIx = pick(CAT_FALLBACK[(card && card.category) || '']);
+    if (fbIx !== null) return fbIx;
     const used = (card && card.useCount) || 0;
     return V2.hash(((card && card.id) || (card && card.title) || '') + '|' + (card && card.category) + '|' + used) % COVER_POOL.length;
   };
@@ -131,7 +136,7 @@
     if (cat && cat !== '未分类' && known) return V2.catGradient(cat);
     const pal = V2.CUSTOM_COLORS;
     const ix = (index === undefined || index === null) ? (V2.hash((card && card.title) || (card && card.id) || 'uncat') % pal.length) : (Math.abs(Number(index)) % pal.length);
-    return 'linear-gradient(160deg,' + pal[ix] + ',' + pal[ix] + 'cc)';
+    return 'linear-gradient(160deg,' + pal[ix] + ',' + pal[ix] + 'cc),' + V2.solidUnder(pal[ix]);
   };
 
   /* ══════════ 卡片集合（内置 + 自建/我的版） ══════════ */
@@ -1116,13 +1121,46 @@
         };
       }
       const meta = await V2.GITHUB.meta(r.owner, r.repo);
+      const sk = await V2.GITHUB.skills(r.owner, r.repo);
       const rd = await V2.GITHUB.readme(r.owner, r.repo);
-      if (!rd.ok) return { ok: false, error: 'fetchFail', meta: meta };
+      if (!sk.length && !rd.ok) return { ok: false, error: 'fetchFail', meta: meta };
       return {
         ok: true, kind: 'repo', owner: r.owner, repo: r.repo, pageUrl: r.pageUrl,
         label: 'GitHub · ' + r.owner + '/' + r.repo, stars: meta.stars,
-        defaultBranch: meta.defaultBranch || '', sourceText: rd.text, file: rd.file
+        defaultBranch: meta.defaultBranch || '', sourceText: rd.ok ? rd.text : '', file: rd.file,
+        skills: sk
       };
+    },
+    /* 仓库里的每个 SKILL.md 就是一张卡（名字和简介取文件头的 name / description） */
+    skills: async function (owner, repo) {
+      let paths = [];
+      try {
+        const r = await fetch('https://api.github.com/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) + '/git/trees/HEAD?recursive=1', { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+        if (!r.ok) return [];
+        const j = await r.json();
+        paths = (j.tree || []).filter(function (t) { return t.type === 'blob' && /(^|\/)SKILL\.md$/i.test(t.path); }).map(function (t) { return t.path; });
+      } catch (e) { return []; }
+      paths = paths.slice(0, 60);
+      const out = [];
+      for (let i = 0; i < paths.length; i += 6) {
+        const batch = paths.slice(i, i + 6);
+        const got = await Promise.all(batch.map(function (p) {
+          return V2.GITHUB.fetchText('https://raw.githubusercontent.com/' + owner + '/' + repo + '/HEAD/' + p.split('/').map(encodeURIComponent).join('/'));
+        }));
+        got.forEach(function (g, k) {
+          if (!g.ok || !g.text.trim()) return;
+          const p = batch[k];
+          const folder = p.split('/').slice(-2, -1)[0] || repo;
+          const fm = /^---\s*\n([\s\S]*?)\n---\s*\n?/.exec(g.text.replace(/\r\n?/g, '\n'));
+          const field = function (k2) {
+            if (!fm) return '';
+            const m = new RegExp('^' + k2 + ':\\s*(.*)$', 'm').exec(fm[1]);
+            return m ? m[1].trim().replace(/^["']|["']$/g, '') : '';
+          };
+          out.push({ title: field('name') || folder, note: field('description'), content: g.text.trim(), type: 'skill', path: p });
+        });
+      }
+      return out;
     }
   };
 
@@ -1211,7 +1249,7 @@
       const rec = {
         id: V2.uid('p'), title: title, content: content,
         type: it.type === 'skill' ? 'skill' : 'prompt',
-        category: '未分类', tags: [], targetModel: '通用', note: '',
+        category: '未分类', tags: [], targetModel: '通用', note: String(it.note || ''),
         source: src, sourceUrl: info.pageUrl || '', srcLabel: info.kind === 'repo' ? (info.owner + '/' + info.repo) : (info.owner + '/' + info.repo),
         builtin: false, originId: '', originTitle: title, originContent: content,
         originSrc: src, originUrl: info.pageUrl || '',

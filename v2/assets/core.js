@@ -110,9 +110,16 @@
     if (i < 0) i = 0;
     return V2.CUSTOM_COLORS[i % V2.CUSTOM_COLORS.length];
   };
+  /* 渐变尾部是半透明的；垫一层「主色混 20% 白」的实色，叠放时后面的卡不会透出来，单张看起来和原来一样 */
+  V2.solidUnder = function (c) {
+    const h = String(c || '#888').replace('#', '');
+    const v = h.length === 3 ? h.split('').map(function (x) { return x + x; }).join('') : h.slice(0, 6);
+    const ch = [0, 2, 4].map(function (k) { return Math.round(parseInt(v.slice(k, k + 2), 16) * 0.8 + 255 * 0.2); });
+    return 'rgb(' + ch.join(',') + ')';
+  };
   V2.catGradient = function (cat, alpha) {
     const c = V2.catColor(cat);
-    return 'linear-gradient(160deg,' + c + ',' + c + (alpha || 'cc') + ')';
+    return 'linear-gradient(160deg,' + c + ',' + c + (alpha || 'cc') + '),' + V2.solidUnder(c);
   };
   /* 分类中文标签：与 app-data.json 一致；未分类统一 */
   V2.catLabel = function (cat) { return cat && cat !== '未分类' ? cat : '未分类'; };

@@ -7,6 +7,15 @@
   V2.state = V2.state || {};
   V2.state.import = V2.state.import || { repo: '', info: null, items: [], selected: {}, imported: {}, loading: false, error: '', loadingRepo: '' };
   function st() { return V2.state.import; }
+  /* README 兜底：去掉安装、许可、目录这类说明性小节和网页代码标题，只留像卡片的内容 */
+  const JUNK = /^(install(ation|ing)?|usage|how to use|getting started|quick ?start|licen[cs]e|contribut|credits?|acknowledg|references?|why\b|faq|table of contents|contents|toc|changelog|support|sponsor|about|links?|demo|setup|requirements|prerequisites|roadmap|star history|announce|updates?\b|news\b|running\b|appearances?|citation|cite\b|community|resources|lecture|courses?\b|blog\b|安装|使用方法|用法|许可|贡献|目录|致谢|参考|常见问题|更新日志|公告|社区)/i;
+  function cleanTitle(t) {
+    return String(t || '').replace(/<[^>]*>?/g, ' ').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`#]+/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function cleanReadmeItems(items) {
+    return items.map(function (it) { return Object.assign({}, it, { title: cleanTitle(it.title) }); })
+      .filter(function (it) { return it.title.length >= 2 && !JUNK.test(it.title) && String(it.content || '').length >= 40; });
+  }
   function fmtStars(n) {
     if (typeof n !== 'number' || !isFinite(n)) return '—';
     if (n >= 10000) return (n / 10000).toFixed(1) + '万';
@@ -28,7 +37,7 @@
         s.error = (info && info.error) === 'badLink' ? '这个链接不像 GitHub 仓库或文件' : '没读到这个仓库（网络 / 权限 / 地址）';
         s.info = null; s.items = [];
       } else {
-        const items = V2.parseImportText(info.sourceText || '');
+        const items = (info.skills && info.skills.length) ? info.skills : cleanReadmeItems(V2.parseImportText(info.sourceText || ''));
         s.info = info; s.items = items; s.error = '';
         s.imported = V2.importedTitleSet(info);
         s.selected = {};
@@ -165,10 +174,10 @@
     if (depth === 0) {
       wall = '<div class="import-flat">' + flatCardsHtml(items, s, true) + '</div>';
     } else {
-      const rows = Math.ceil(Math.max(1, items.length) / 7);
-      const sizerH = Math.max(520, 520 + (rows - 3) * 110);
+      const rows = Math.ceil((items.length + 1) / 7);
+      const sizerH = Math.max(520, rows * 110 + 80);
       wall = '<div class="wall-sizer" style="height:' + sizerH + 'px"><div class="wall-scene"><div class="wall-spin">' +
-        wallCardsHtml(items, s, false) + '</div></div></div>';
+        wallCardsHtml(items, s, true) + '</div></div></div>';
     }
     const html = '<div class="screen dark import-screen" data-screen="import">' +
       '<div class="import-glow" aria-hidden="true"></div>' +
@@ -176,8 +185,7 @@
       '<button type="button" class="rb g" data-act="importClose" aria-label="关闭">' + V2.icon('close', 18, 2.4) + '</button>' +
       '<button type="button" class="g import-pill" data-act="importRepoSheet"><span class="mono">' + esc(info.owner + '/' + info.repo) + '</span><span class="import-pill-star">★ ' + fmtStars(info.stars) + '</span></button>' +
       '</header>' +
-      '<div class="import-head"><div class="import-title">' + title + '<br>有 ' + (items.length + 1) + ' 张卡</div><p>点卡片挑选，导入后每张都能随便改</p></div>' +
-      (depth === 0 ? '' : '<button type="button" class="wc wc-blank import-blank" data-act="importBlank" aria-label="从空白开始"><span class="wc-plus">＋</span><span class="wc-title">从空白开始</span></button>') +
+      '<div class="import-head"><div class="import-title">' + title + '<br>有 ' + items.length + ' 张卡</div><p>点卡片挑选，导入后每张都能随便改</p></div>' +
       '<div class="import-wall' + (depth === 0 ? ' flat' : '') + '" id="importWall">' + wall + '</div>' +
       '<div class="import-bar g">' +
       '<span class="import-count">已选 <b id="importSel">' + n + '</b> / ' + total + ' 张</span>' +
@@ -189,10 +197,14 @@
   }
   function wallCardsHtml(items, s, includeBlank) {
     let html = '';
-    /* 交接说明 §5.5：每行 7 张，列角度 (列-3)×15°，后推 320，行距 110；设计稿数值不居中改。 */
+    /* 交接说明 §5.5：每行最多 7 张，列角度间隔 15°，后推 320，行距 110；每行和整面墙都按实际张数居中。 */
+    const count = items.length + (includeBlank ? 1 : 0);
+    const rows = Math.max(1, Math.ceil(count / 7));
     function pos(j) {
       const row = Math.floor(j / 7), col = j % 7;
-      return { a: (col - 3) * 15, y: (row - 1) * 110 };
+      const inRow = Math.min(7, count - row * 7);
+      /* 角度取负号：第一张在左边，从左往右读 */
+      return { a: ((inRow - 1) / 2 - col) * 15, y: (row - (rows - 1) / 2) * 110 };
     }
     if (includeBlank) {
       const p = pos(0);

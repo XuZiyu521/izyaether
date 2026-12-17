@@ -50,7 +50,7 @@
   }
   function useBadge(card) {
     const c = typeof card.useCount === 'number' ? card.useCount : 0;
-    return '<span class="use-badge" id="detailUseBadge"><span id="detailUseNum">' + c + '</span><span class="use-unit"> 次</span></span>';
+    return '<span class="use-badge" id="detailUseBadge"' + (c > 0 ? '' : ' hidden') + '><span id="detailUseNum">' + c + '</span><span class="use-unit"> 次</span></span>';
   }
 
   V2.screens.card = function (ctx) {
@@ -188,6 +188,8 @@
       card.useCount = n;
       const num = document.getElementById('detailUseNum');
       if (num) num.textContent = String(n);
+      const badge = document.getElementById('detailUseBadge');
+      if (badge && n > 0) badge.hidden = false;
     }
     sc.addEventListener('scroll', function () {
       const y = Math.max(0, sc.scrollTop);

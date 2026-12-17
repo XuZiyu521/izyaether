@@ -41,6 +41,9 @@
       const d = Math.pow(b.r - q.r, 2) + Math.pow(b.g - q.g, 2) + Math.pow(b.b - q.b, 2);
       if (d < bestD) { bestD = d; best = i; }
     });
+    /* 太暗的颜色放在剧场黑上会融进背景，默认换成第一个亮色 */
+    const q = hexRgb(PALETTES[best].c);
+    if (0.299 * q.r + 0.587 * q.g + 0.114 * q.b < 70) return 0;
     return best;
   }
   function grad(c) { return 'linear-gradient(160deg,' + c + ',' + c + 'cc)'; }

@@ -201,7 +201,7 @@
       }
       html += '<button type="button" class="blk" data-act="edPick" data-bid="' + esc(b.id) + '">' +
         '<span class="blk-head">' + tagHtmlStatic(b, black) + '</span>' +
-        '<span class="blk-body-clip">' + tokHtml(String(b.body).trim()) + '</span></button>';
+        '<span class="blk-body-clip">' + tokHtml(String(b.body).trim().replace(/\*\*|__/g, '')) + '</span></button>';
     });
     if (st.compare) {
       for (let i = st.blocks.length; i < st.origBlocks.length; i++) {
