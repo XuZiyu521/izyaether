@@ -541,8 +541,10 @@
         return '<a href="#/' + x[0] + '" class="sp' + (current === x[0] ? ' on' : '') + '" data-act="space" data-name="' + x[0] + '">' + x[1] + '</a>';
       }).join('') +
       '</nav>' +
-      '<a href="#/me" class="ava" data-act="openMe" aria-label="我">A</a>' +
-      '</header>';
+      '<span class="tb-r">' +
+      '<a href="#/social" class="tb-chat" data-act="openSocial" aria-label="好友与群聊">' + V2.icon('chat', 19, 2.1) + V2.socialBadgeHtml() + '</a>' +
+      '<a href="#/me" class="ava" data-act="openMe" aria-label="我">' + V2.esc(V2.meInitial()) + '</a>' +
+      '</span></header>';
   };
   V2.suppressClick = function (ms) { V2._suppressUntil = Date.now() + (ms || 250); };
   V2.clickSuppressed = function () { return Date.now() < (V2._suppressUntil || 0); };
@@ -552,6 +554,21 @@
     V2.setLastSpace(name);
     if (V2.currentScreen === name) return;
     V2.go(name);
+  };
+  /* 顶栏右上的聊天入口（用户 2026-12-17：好友和群聊放得太隐晦）；未读数由 screens-social.js 填 */
+  V2.socialBadgeHtml = function () {
+    const n = V2.socialUnread ? V2.socialUnread() : 0;
+    return '<em class="tb-badge"' + (n ? '' : ' hidden') + '>' + (n > 99 ? '99+' : (n || '')) + '</em>';
+  };
+  V2.meInitial = function () {
+    let nick = '';
+    try { const a = JSON.parse(localStorage.getItem('izy.auth') || 'null'); nick = (a && a.user && a.user.nickname) || ''; } catch (e) { nick = ''; }
+    const ch = String(nick).replace(/^[\s\p{P}\p{S}]+/u, '').charAt(0).toUpperCase();
+    return ch || 'A';
+  };
+  V2.actions.openSocial = function () {
+    V2.setLastSpace(V2.currentScreen || V2.lastSpace());
+    V2.go('social');
   };
   V2.actions.openMe = function () {
     V2.setLastSpace(V2.currentScreen || V2.lastSpace());

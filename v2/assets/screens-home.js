@@ -330,8 +330,9 @@
     area.classList.toggle('mode-grid', mode === 0);
     area.classList.toggle('mode-hall', mode === 3);
     area.classList.toggle('mode-3d', mode !== 0);
-    area.style.perspective = mode === 0 ? 'none' : (mode === 3 ? '560px' : '900px');
-    area.style.perspectiveOrigin = mode === 3 ? '50% 30%' : '';
+    /* 景深一直开着（网格的卡都在 z=0，看起来不变）；切换时就不会突然跳一下 */
+    area.style.perspective = (mode === 0 || mode === 3) ? '560px' : '900px';
+    area.style.perspectiveOrigin = '50% 30%';
     area.style.overflowY = mode === 0 ? 'auto' : 'hidden';
     inner.style.position = mode === 0 ? 'relative' : 'absolute';
     inner.style.inset = mode === 0 ? '' : '0';
@@ -341,7 +342,7 @@
       cards.forEach(function (el, i) {
         const col = i % 3, row = Math.floor(i / 3);
         el.style.width = '112px'; el.style.height = '138px'; el.style.setProperty('--fs', '44px');
-        el.style.transform = 'translate3d(' + (16 + col * 121) + 'px,' + (row * 146) + 'px,0)';
+        el.style.transform = 'translate3d(' + (16 + col * 121) + 'px,' + (row * 146 - (st._gridShift || 0)) + 'px,0) rotateY(0deg) scale(1)';
         el.style.zIndex = '1'; el.style.opacity = '1'; el.style.visibility = 'visible'; el.style.pointerEvents = 'auto';
       });
     } else if (mode === 1) {
@@ -374,8 +375,9 @@
         const on = Math.abs(a) <= 80;
         const rad = a * Math.PI / 180;
         const x = 195 - 50 + R * Math.sin(rad), z = -Z0 + R * (1 - Math.cos(rad)), y = -40 + row * 142;
-        el.style.width = '100px'; el.style.height = '134px'; el.style.setProperty('--fs', '40px');
-        el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y + 'px,' + z.toFixed(1) + 'px) rotateY(' + (-a).toFixed(1) + 'deg)';
+        /* 尺寸和网格一样（112×138），只用 scale 缩小：切换时只动 transform，不重新排版 */
+        el.style.width = '112px'; el.style.height = '138px'; el.style.setProperty('--fs', '44px');
+        el.style.transform = 'translate3d(' + (x - 6).toFixed(1) + 'px,' + (y - 2) + 'px,' + z.toFixed(1) + 'px) rotateY(' + (-a).toFixed(1) + 'deg) scale(.9)';
         el.style.zIndex = String(10 - Math.abs(Math.round(a / STEP)));
         el.style.setProperty('--hdim', on ? (Math.min(1, Math.abs(a) / 80) * .5).toFixed(2) : '0');
         el.style.opacity = on ? (i === st.hallCur ? '1' : '.9') : '0';
@@ -545,7 +547,35 @@
     const lib = document.querySelector('.library');
     if (lib) lib.classList.toggle('is-hall', m === 3);
     initCursors(); clampCursors();
+    const area = document.getElementById('libArea');
+    const inner = document.getElementById('libInner');
+    if (!area || !inner) { applyLibLayout(true); return; }
+    const cards = Array.prototype.slice.call(inner.querySelectorAll('.lib-card'));
+    const ar = area.getBoundingClientRect();
+    const seen = cards.map(function (el) {
+      if (el.style.visibility === 'hidden') return false;
+      const b = el.getBoundingClientRect();
+      return b.bottom > ar.top - 20 && b.top < ar.bottom + 20;
+    });
+    /* 网格往下滚过：先把卡按当前看到的位置摆好（滚动量折进 transform），再开始动画，免得先跳回顶部 */
+    const sTop = area.scrollTop;
+    if (m === 3 && sTop > 0) {
+      area.classList.add('no-anim');
+      st.layout = 0; st._gridShift = sTop;
+      applyLibLayout(false);
+      void area.offsetWidth;
+      st._gridShift = 0; st.layout = m;
+      area.classList.remove('no-anim');
+    }
+    cards.forEach(function (el, i) { el.classList.toggle('snap', !seen[i]); });
+    clearTimeout(V2._libMoveT);
+    area.classList.add('lib-moving');
+    void area.offsetWidth;
     applyLibLayout(true);
+    V2._libMoveT = setTimeout(function () {
+      area.classList.remove('lib-moving');
+      cards.forEach(function (el) { el.classList.remove('snap'); });
+    }, 820);
   };
   V2.actions.openCollection = function (el) {
     const cat = el.dataset.cat || '';

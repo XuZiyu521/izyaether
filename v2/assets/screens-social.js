@@ -172,7 +172,23 @@
     S.convs = res[2].conversations || [];
     S.requests = res[3].incoming || [];
     S.loadedAt = Date.now();
+    syncBadges();
   }
+  function syncBadges() {
+    const n = V2.socialUnread();
+    document.querySelectorAll('.tb-badge').forEach(function (b) { b.hidden = !n; b.textContent = n > 99 ? '99+' : (n ? String(n) : ''); });
+  }
+  /* 登录过的人：后台安静地连一次，之后每 30 秒刷新未读，顶栏的聊天按钮就能亮红点 */
+  let peekTimer = null;
+  function startPeek() {
+    if (peekTimer || !auth()) return;
+    peekTimer = setInterval(function () {
+      if (S.status !== 'ready' || document.hidden || V2.currentScreen === 'social' || V2.currentScreen === 'chat') return;
+      refreshLists().catch(function () { /* 下一轮再试 */ });
+    }, 30000);
+    if (S.status !== 'ready') connect(false).then(syncBadges).catch(function () { /* 进好友页时会再试 */ });
+  }
+  setTimeout(startPeek, 1800);
   function nameOf(type, id) {
     if (type === 'group') { const g = S.groups.filter(function (x) { return x.id === id; })[0]; return g ? g.name : '群聊'; }
     const f = S.friends.filter(function (x) { return x.id === id; })[0];
@@ -210,13 +226,17 @@
   V2.screens.social = function (ctx) {
     stopTimers();
     if (ctx && ctx.params && ['msg', 'friends', 'groups'].indexOf(ctx.params.tab) >= 0) S.tab = ctx.params.tab;
+    if (ctx && ctx.params && ctx.params.add) S.pendingAdd = String(ctx.params.add).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
     const plus = '<button type="button" class="rb soft" data-act="soPlus" aria-label="添加">' + V2.icon('plus', 18, 2.4) + '</button>';
     const html = '<div class="screen social" data-screen="social">' + head('好友与群聊', '', plus) +
       '<div class="ext-scroll" id="soBody">' + bodyHtml() + '</div></div>';
     return { html: html, bind: bindSocial };
   };
   function bindSocial() {
-    connect(S.status !== 'ready').then(paintSocial).catch(function (e) { S.status = 'error'; S.error = e.message; paintSocial(); });
+    connect(S.status !== 'ready').then(function () {
+      paintSocial();
+      if (S.status === 'ready') { startPeek(); takePendingAdd(); }
+    }).catch(function (e) { S.status = 'error'; S.error = e.message; paintSocial(); });
     listTimer = setInterval(function () {
       if (V2.currentScreen !== 'social') { stopTimers(); return; }
       if (S.status !== 'ready' || document.hidden) return;
@@ -232,6 +252,14 @@
     if (ae && b.contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName)) return;   /* 正在输入时不重画 */
     b.innerHTML = bodyHtml();
     b.scrollTop = keep;
+  }
+  function takePendingAdd() {
+    const id = S.pendingAdd;
+    if (!id) return;
+    S.pendingAdd = '';
+    if (S.me && String(S.me.publicId || '').replace(/[^A-Z0-9]/g, '') === id) { V2.toast('这是你自己的 ID'); return; }
+    V2.actions.soAddFriend();
+    setTimeout(function () { const f = document.getElementById('soFid'); if (f) f.value = id.slice(0, 4) + '-' + id.slice(4); }, 60);
   }
   function bodyHtml() {
     if (S.status === 'idle' || S.status === 'connecting') return '<div class="so-wait"><span class="so-spin"></span>正在连接服务器…</div>';
@@ -252,7 +280,7 @@
   function loginHtml() {
     const nick = (V2.store.get(V2.LS.profile, {}) || {}).nick || '';
     const phone = S.loginMode === 'phone';
-    return '<div class="so-gate"><div class="so-gate-ic">' + V2.icon('chat', 26, 2) + '</div><b>' + (phone ? '用手机号登录' : '起个名字就能开始') + '</b>' +
+    return '<div class="so-gate"><div class="so-gate-ic">' + V2.icon('chat', 26, 2) + '</div><b>' + (phone ? '用手机号登录' : '领取你的 ID') + '</b>' +
       (phone
         ? '<p>换设备也能找回好友和群。没有账号会自动帮你注册。</p>' +
           '<label class="field-label">手机号</label><input id="soPhone" class="field" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel">' +
@@ -260,9 +288,9 @@
           '<label class="field-label" style="margin-top:10px">昵称（注册时用）</label><input id="soNick" class="field" type="text" maxlength="24" value="' + esc(nick) + '">' +
           '<div class="sheet-btn-row"><button type="button" class="sheet-btn" data-act="soPhoneGo">登录</button></div>' +
           '<button type="button" class="so-link" data-act="soLoginMode" data-mode="anon">不用手机号，直接起名字开始</button>'
-        : '<p>服务器会给你一个 8 位 ID，把 ID 发给朋友就能加好友。只在这台设备上保留身份，清浏览器数据会丢。</p>' +
+        : '<p>起个昵称，马上得到一个 8 位 ID。把 ID 发给朋友，互相输入 ID 就能加好友、拉群。只在这台设备上保留身份，清浏览器数据会丢；想换设备不丢就用手机号。</p>' +
           '<label class="field-label">昵称</label><input id="soNick" class="field" type="text" maxlength="24" value="' + esc(nick) + '" placeholder="朋友看到的名字">' +
-          '<div class="sheet-btn-row"><button type="button" class="sheet-btn" data-act="soAnonGo">开始</button></div>' +
+          '<div class="sheet-btn-row"><button type="button" class="sheet-btn" data-act="soAnonGo">领取 ID</button></div>' +
           '<button type="button" class="so-link" data-act="soLoginMode" data-mode="phone">用手机号登录（换设备不丢）</button>') +
       '</div>';
   }
@@ -274,8 +302,16 @@
     if (S.tab === 'friends') body = friendsHtml();
     else if (S.tab === 'groups') body = groupsHtml();
     else body = convsHtml();
-    return '<div class="so-me"><span class="so-me-l">' + avatar(me.nickname, me.id, 40) + '<span><b>' + esc(me.nickname || '') + '</b><i>我的 ID · ' + esc(me.publicId || '') + '</i></span></span>' +
-      '<button type="button" class="chip" data-act="soCopyId">复制 ID</button></div>' +
+    return '<div class="so-idcard">' +
+      '<div class="so-idcard-top">' + avatar(me.nickname, me.id, 36) + '<b>' + esc(me.nickname || '') + '</b></div>' +
+      '<span class="so-idcap">我的 ID</span>' +
+      '<div class="so-idnum">' + esc(me.publicId || '') + '</div>' +
+      '<div class="so-idbtns"><button type="button" class="chip" data-act="soCopyId">复制 ID</button>' +
+      '<button type="button" class="chip" data-act="soShareId">发给朋友</button></div></div>' +
+      '<div class="so-acts">' +
+      '<button type="button" class="so-act" data-act="soAddFriend"><span>' + V2.icon('plus', 20, 2.2) + '</span>加好友</button>' +
+      '<button type="button" class="so-act" data-act="soNewGroup"><span>' + V2.icon('chat', 19, 2.1) + '</span>建群</button>' +
+      '<button type="button" class="so-act" data-act="soJoinGroup"><span>' + V2.icon('link', 19, 2.1) + '</span>进群</button></div>' +
       '<div class="segwrap so-tabs">' + tabs.map(function (t) {
         return '<button type="button" class="seg' + (S.tab === t[0] ? ' on' : '') + '" data-act="soTab" data-tab="' + t[0] + '">' + t[1] + (t[2] ? '<em class="so-dot">' + (t[2] > 99 ? '99+' : t[2]) + '</em>' : '') + '</button>';
       }).join('') + '</div>' + body;
@@ -303,14 +339,14 @@
           '<button type="button" class="trash-x" data-act="soAnswer" data-id="' + esc(r.id) + '" data-ok="0" aria-label="拒绝">' + V2.icon('close', 14, 2.4) + '</button></span></div>';
       }).join('') + '</div><div class="so-cap">我的好友</div>';
     }
-    if (!S.friends.length) return h + emptyHtml('👋', '还没有好友', '点右上角 ＋，输入朋友的 8 位 ID。', 'soAddFriend', '加好友');
+    if (!S.friends.length) return h + emptyHtml('👋', '还没有好友', '点上面「加好友」，输入朋友的 8 位 ID；或者把你的 ID 发给朋友。');
     return h + '<div class="so-list">' + S.friends.map(function (f) {
       return '<a class="so-row" href="#/chat/friend/' + encodeURIComponent(f.id) + '" data-act="soOpen" data-type="friend" data-id="' + esc(f.id) + '">' + avatar(f.nickname, f.id, 46) +
         '<span class="so-row-m"><b>' + esc(f.nickname) + '</b><span>ID ' + esc(f.publicId) + '</span></span><span class="so-go">' + V2.icon('chev', 14, 2.2) + '</span></a>';
     }).join('') + '</div>';
   }
   function groupsHtml() {
-    if (!S.groups.length) return emptyHtml('👥', '还没有群', '建一个群，把 6 位邀请码发给大家；或者用邀请码进群。', 'soPlus', '建群 / 进群');
+    if (!S.groups.length) return emptyHtml('👥', '还没有群', '点上面「建群」，把 6 位邀请码发给大家；或者点「进群」输入邀请码。');
     return '<div class="so-list">' + S.groups.map(function (g) {
       return '<a class="so-row" href="#/chat/group/' + encodeURIComponent(g.id) + '" data-act="soOpen" data-type="group" data-id="' + esc(g.id) + '">' + avatar(g.name, g.id, 46, true) +
         '<span class="so-row-m"><b>' + esc(g.name) + (g.isOwner ? '<i class="so-owner">群主</i>' : '') + '</b><span>' + g.memberCount + ' 人 · 邀请码 ' + esc(g.inviteCode) + '</span></span><span class="so-go">' + V2.icon('chev', 14, 2.2) + '</span></a>';
@@ -522,6 +558,17 @@
     const id = S.me && S.me.publicId;
     if (id) V2.copyText(id, function (ok) { V2.toast(ok ? '已复制 ID：' + id : '复制失败'); });
   };
+  V2.actions.soShareId = function () {
+    const id = (S.me && S.me.publicId) || '';
+    if (!id) return;
+    const link = location.origin + location.pathname + '#/social?add=' + id.replace(/[^A-Za-z0-9]/g, '');
+    const text = '在 izyAether 加我好友，我的 ID：' + id + '\n' + link;
+    if (navigator.share) {
+      navigator.share({ title: 'izyAether 加好友', text: text }).catch(function () { /* 用户取消 */ });
+    } else {
+      V2.copyText(text, function (ok) { V2.toast(ok ? '已复制邀请文字，发给朋友就行' : '复制失败'); });
+    }
+  };
   V2.actions.soLoginMode = function (el) { S.loginMode = el.dataset.mode === 'phone' ? 'phone' : 'anon'; paintSocial(); };
   V2.actions.soConnect = async function () {
     const el = document.getElementById('soServer');
@@ -590,7 +637,7 @@
   };
   V2.actions.soShareImport = function () { if (V2.openShareImport) V2.openShareImport(); };
   V2.actions.soAddFriend = function () {
-    plainSheet('加好友', '对方在「我 → 好友与群聊」顶部能看到自己的 ID。',
+    plainSheet('加好友', '对方点右上角的聊天按钮，就能看到自己的 ID。',
       '<input id="soFid" class="field so-code" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX">', '发送申请', 'soAddFriendGo');
   };
   V2.actions.soAddFriendGo = async function () {
