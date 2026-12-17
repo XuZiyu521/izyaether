@@ -203,6 +203,7 @@
           <div class="mm-ablinks">
             <a href="legal/privacy.html" target="_blank" rel="noopener">${esc(t('legal.privacy'))}</a>
             <a href="legal/terms.html" target="_blank" rel="noopener">${esc(t('legal.terms'))}</a>
+            <a href="v2/">打开 v2 纸与墨 ↗</a>
           </div>
         </div>
         <div class="mm-bottom"></div>

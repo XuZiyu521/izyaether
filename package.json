@@ -1,0 +1,10 @@
+{
+  "name": "izyaether-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "izyAether — AI 模型比价与额度管理（网页版）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

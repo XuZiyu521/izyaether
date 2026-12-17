@@ -1351,6 +1351,10 @@
 
     savePrefs: function (p) {
       var obj = cleanPrefs(p);
+      /* v2 外观把 glassLevel / depthLevel / libLayout 存在同一个 izy.prefs；
+         经典版改偏好时只合并 7 个偏好键，别把 v2 的外观设置抹掉。 */
+      var cur = sget(MY_LS.prefs, {});
+      if (isObj(cur)) obj = Object.assign({}, cur, obj);
       sset(MY_LS.prefs, obj);
       return obj;
     },
