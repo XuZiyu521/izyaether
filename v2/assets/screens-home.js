@@ -229,7 +229,7 @@
     const st = libState();
     const on = !!(st.select && st.sel[String(p.id)]);
     return '<button type="button" class="lib-card' + (on ? ' is-sel' : '') + '" data-act="openCard" data-id="' + esc(p.id) + '" data-from="library" aria-pressed="' + (on ? 'true' : 'false') + '" style="background:' + bg + '">' +
-      '<span class="lib-kind">' + esc(V2.typeLabel(p)) + '</span>' +
+      (p.type === 'skill' ? '<span class="lib-kind">SKILL</span>' : '') +
       (p.fav ? '<span class="lib-fav" aria-label="已收藏">★</span>' : '') +
       '<span class="lib-emoji stk">' + V2.coverGlyph(p) + '</span>' +
       '<span class="lib-title">' + esc(p.title) + '</span>' +
@@ -243,15 +243,15 @@
     return view.map(libCardHtml).join('');
   }
   function libChipHtml(st, cats, updN) {
-    let html = '<button type="button" class="chip' + (st.filter === 'all' ? ' on' : '') + '" data-act="libFilter" data-filter="all">全部</button>';
     const all = V2.allPrompts();
+    let html = '<button type="button" class="chip' + (st.filter === 'all' ? ' on' : '') + '" data-act="libFilter" data-filter="all">全部 <span class="chip-n">' + all.length + '</span></button>';
     const favN = all.filter(function (p) { return p.fav === true; }).length;
     const promptN = all.filter(function (p) { return p.type !== 'skill'; }).length;
     const skillN = all.filter(function (p) { return p.type === 'skill'; }).length;
-    html += '<button type="button" class="chip' + (st.filter === 'fav' ? ' on' : '') + '" data-act="libFilter" data-filter="fav">收藏 <span class="chip-n">' + favN + '</span></button>';
+    if (favN || st.filter === 'fav') html += '<button type="button" class="chip' + (st.filter === 'fav' ? ' on' : '') + '" data-act="libFilter" data-filter="fav">收藏 <span class="chip-n">' + favN + '</span></button>';
     html += '<button type="button" class="chip' + (st.filter === 'prompt' ? ' on' : '') + '" data-act="libFilter" data-filter="prompt">Prompt <span class="chip-n">' + promptN + '</span></button>';
     html += '<button type="button" class="chip' + (st.filter === 'skill' ? ' on' : '') + '" data-act="libFilter" data-filter="skill">Skill <span class="chip-n">' + skillN + '</span></button>';
-    html += '<button type="button" class="chip' + (st.filter === 'updated' ? ' on' : '') + '" data-act="libFilter" data-filter="updated">有更新 <span class="chip-n">' + updN + '</span></button>';
+    if (updN || st.filter === 'updated') html += '<button type="button" class="chip' + (st.filter === 'updated' ? ' on' : '') + '" data-act="libFilter" data-filter="updated">有更新 <span class="chip-n">' + updN + '</span></button>';
     return html;
   }
   /* 分类：单独一行，原地筛选（和「全部 / 收藏 / Prompt / Skill」叠加）；选中后可「翻阅」进合集 */
@@ -281,7 +281,6 @@
     const updN = V2.ghUpdateInfo().cardCount;
     const selMode = !!st.select;
     const selN = selMode ? Object.keys(st.sel || {}).filter(function (k) { return st.sel[k]; }).length : 0;
-    const modes = ['网格', '斜列', '扇形', '展厅'];
     const filterHtml = selMode
       ? '<div class="lib-chips hscroll" aria-label="多选"><button type="button" class="chip" data-act="libSelectCancel">取消</button>' +
         '<button type="button" class="chip" id="libSelectAll" data-act="libSelectAll">' +
@@ -289,18 +288,16 @@
         '<button type="button" class="chip' + (selN ? ' on' : '') + '" id="libSelectExport" data-act="libSelectExport"' + (selN ? '' : ' disabled') + '>导出组包</button></div>' +
         '<div class="lib-filter-r"><span class="lib-count" id="libCount">已选 <b id="libSelCount">' + selN + '</b> / ' + st.view.length + '</span></div>'
       : '<div class="lib-chips hscroll" aria-label="筛选">' + libChipHtml(st, cups, updN) + '</div>' +
-        '<div class="lib-filter-r"><button type="button" class="lib-selbtn" data-act="libSelect">选择</button>' +
-        '<span class="lib-count" id="libCount">' + st.view.length + ' 张</span></div>';
-    const html = '<div class="screen library' + (selMode ? ' selmode' : '') + '" data-screen="library">' +
+        '<div class="lib-filter-r">' +
+        '<button type="button" class="lib-ib" id="libModeBtn" data-act="libMode" data-m="' + (st.layout === 3 ? 0 : 3) + '" aria-label="' + (st.layout === 3 ? '切到网格' : '切到展厅') + '">' + V2.icon(st.layout === 3 ? 'grid' : 'hall', 17, 2) + '</button>' +
+        '<button type="button" class="lib-ib" data-act="libSelect" aria-label="多选">' + V2.icon('checkCircle', 18, 2) + '</button></div>';
+    const html = '<div class="screen library' + (selMode ? ' selmode' : '') + (st.layout === 3 ? ' is-hall' : '') + '" data-screen="library">' +
       V2.topBar('library') +
       '<div class="lib-filter">' + filterHtml + '</div>' +
       (selMode ? '' : '<div class="lib-cats hscroll" aria-label="分类">' + libCatRowHtml(st, cups) + '</div>') +
       '<div class="lib-area" id="libArea"><div class="lib-inner" id="libInner">' + libCardsHtml(st.view) + '</div>' +
       '<div class="hall-feature" id="hallFeature" hidden></div></div>' +
       '<div class="fade-bottom" aria-hidden="true"></div>' +
-      '<div class="lib-modes g" role="group" aria-label="排列方式">' + modes.map(function (n, i) {
-        return '<button type="button" class="seg lg' + (st.layout === i ? ' on' : '') + '" data-act="libMode" data-m="' + i + '" aria-pressed="' + (st.layout === i) + '">' + n + '</button>';
-      }).join('') + '</div>' +
       '<div class="lib-bottom">' +
       '<label class="g searchbar"><span class="searchbar-ic">' + V2.icon('search', 20, 2) + '</span>' +
       '<input id="libSearch" data-input="libSearch" aria-label="在卡库里搜索" autocomplete="off" spellcheck="false" placeholder="搜标题、正文、变量" value="' + esc(st.query || '') + '"></label>' +
@@ -338,7 +335,7 @@
     area.style.overflowY = mode === 0 ? 'auto' : 'hidden';
     inner.style.position = mode === 0 ? 'relative' : 'absolute';
     inner.style.inset = mode === 0 ? '' : '0';
-    inner.style.height = mode === 0 ? (Math.max(1, Math.ceil(Math.max(1, cards.length) / 3)) * 146) + 'px' : '100%';
+    inner.style.height = mode === 0 ? (Math.max(1, Math.ceil(Math.max(1, cards.length) / 3)) * 146 + 96) + 'px' : '100%';
     if (mode === 0) {
       area.scrollTop = 0;
       cards.forEach(function (el, i) {
@@ -534,14 +531,17 @@
   V2.actions.libMode = function (el) {
     const st = libState();
     const m = Number(el.dataset.m);
-    if (!(m >= 0 && m <= 3)) return;
+    if (m !== 0 && m !== 3) return;
     st.layout = m;
     V2.patchPrefs({ libLayout: m });
-    document.querySelectorAll('.lib-modes .seg').forEach(function (b) {
-      const on = Number(b.dataset.m) === m;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
+    const btn = document.getElementById('libModeBtn');
+    if (btn) {
+      btn.dataset.m = String(m === 3 ? 0 : 3);
+      btn.setAttribute('aria-label', m === 3 ? '切到网格' : '切到展厅');
+      btn.innerHTML = V2.icon(m === 3 ? 'grid' : 'hall', 17, 2);
+    }
+    const lib = document.querySelector('.library');
+    if (lib) lib.classList.toggle('is-hall', m === 3);
     initCursors(); clampCursors();
     applyLibLayout(true);
   };

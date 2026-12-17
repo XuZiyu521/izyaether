@@ -252,7 +252,7 @@
   };
   V2.libLayout = function () {
     const v = Number(V2.getPrefs().libLayout);
-    return isFinite(v) ? V2.clamp(Math.round(v), 0, 3) : 0;
+    return v === 3 ? 3 : 0;   /* 只留网格和展厅（用户 2026-12-17）；旧的斜列/扇形回到网格 */
   };
   /* 主题：两种底（纸面 / 深色）各带几种色调（用户 2026-12-17：主题多做几种） */
   V2.THEMES = [
@@ -360,6 +360,8 @@
     bellOff: '<path d="M9 18.5a3 3 0 0 0 6 0"/><path d="M6.5 9.5a5.5 5.5 0 0 1 9.6-3.6M18 10v3.5l1.8 3H8"/><path d="M3 3l18 18"/>',
     pin: '<path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/>',
     check: '<path d="M20 6.5L9.5 17L4.5 12"/>',
+    checkCircle: '<circle cx="12" cy="12" r="8.5"/><path d="M8.4 12.3l2.5 2.5 4.8-5"/>',
+    hall: '<path d="M3.5 9L12 4.5 20.5 9"/><path d="M6 10.5v7M10 10.5v7M14 10.5v7M18 10.5v7M3.5 20h17"/>',
     chev: '<path d="M9 5l7 7-7 7"/>',
     refresh: '<path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4.8V11h-6.2"/>',
     trash: '<path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/>',

@@ -1178,3 +1178,12 @@ button.import-pill{cursor:pointer}
 .chat-input{flex:1;min-width:0;min-height:40px;max-height:120px;resize:none;border:0;outline:none;background:transparent;color:var(--ink);font:500 15px/1.45 'Noto Sans SC',sans-serif;padding:9px 4px}
 .chat-pin[hidden]{display:none}
 .chat-scroll>:first-child{margin-top:auto}
+/* ══ 卡库精简（用户 2026-12-17「改吧」）：底部只留搜索和加号；网格/展厅、多选收成右上两个小图标 ══ */
+.lib-ib{width:32px;height:32px;border:0;border-radius:16px;background:var(--chip-bg);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
+.lib-ib:active{transform:scale(.94)}
+.library:not(.selmode):not(.is-hall) .lib-area{top:196px;height:648px}
+.library .fade-bottom{height:130px}
+/* 类型标签只给 Skill，深色玻璃底，浅色照片上也看得见 */
+#stage[data-cards="photo"] .lib-kind{background:rgba(16,14,12,.46);border-color:rgba(255,255,255,.2);color:#fff}
+/* 标题条：中性深色玻璃，少吸照片的棕色 */
+#stage[data-cards="photo"] .lib-title{background:rgba(14,14,16,calc(.24 + var(--g,45) * .003));-webkit-backdrop-filter:blur(calc(6px + var(--g,45) * .16px)) saturate(1.05);backdrop-filter:blur(calc(6px + var(--g,45) * .16px)) saturate(1.05)}
