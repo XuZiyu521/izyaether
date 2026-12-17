@@ -1403,6 +1403,7 @@
       '<button type="button" class="sheet-row" data-act="menuPin" data-id="' + V2.esc(card.id) + '"><span class="sheet-row-ic">' + V2.emojiOrIcon(card) + '</span>' + (pin ? '取消置顶' : '置顶到桌面卡环') + '</button>' +
       '<button type="button" class="sheet-row" data-act="menuFav" data-id="' + V2.esc(card.id) + '"><span class="sheet-row-ic">' + (card.fav ? '★' : '☆') + '</span>' + (card.fav ? '取消收藏' : '收藏') + '</button>' +
       '<button type="button" class="sheet-row" data-act="menuSelect" data-id="' + V2.esc(card.id) + '"><span class="sheet-row-ic">' + V2.icon('check', 18, 2.2) + '</span>多选并导出组包</button>' +
+      '<button type="button" class="sheet-row" data-act="menuSendTo" data-id="' + V2.esc(card.id) + '"><span class="sheet-row-ic">' + V2.icon('send', 17, 2.2) + '</span>发给好友或群</button>' +
       '<button type="button" class="sheet-row" data-act="menuPhoto" data-id="' + V2.esc(card.id) + '"><span class="sheet-row-ic"><span class="menu-emoji"><i class="mono photo" style="background:url(&quot;' + V2.esc(V2.photoFor(card).replace(/["\\()]/g, '')) + '&quot;) center/cover"></i></span></span>换封面照片</button>' +
       '<button type="button" class="sheet-row" data-act="menuEdit" data-id="' + V2.esc(card.id) + '"><span class="sheet-row-ic">' + V2.icon('diff', 18) + '</span>编辑这张卡</button>' +
       '<button type="button" class="sheet-row danger" data-act="menuTrash" data-id="' + V2.esc(card.id) + '"><span class="sheet-row-ic">' + V2.icon('trash', 18) + '</span>' + (card.builtin ? '删除内置卡（进回收站）' : '移入回收站') + '</button>' +
@@ -1427,6 +1428,7 @@
       '</div>';
     V2.sheet(html, { label: '换封面照片' });
   };
+  V2.actions.menuSendTo = function (el) { const c = V2.cardById(el.dataset.id); if (c && V2.sendCardTo) V2.sendCardTo(c); };
   V2.actions.menuPhoto = function (el) { V2.closeSheet(); setTimeout(function () { V2.openPhotoPicker(el.dataset.id); }, 220); };
   V2.actions.photoPick = function (el) {
     const id = el.dataset.id;

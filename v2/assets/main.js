@@ -62,7 +62,7 @@
       console.error(e);
       V2.toast('交互初始化出错：' + ((e && e.message) || e));
     }
-    const names = { home: '桌面', library: '卡库', ledger: '账本', collection: '合集', card: '卡片', edit: '编辑', import: '导入', share: '分享', me: '我', compare: '比价', account: '账户', addkey: '添加账户', trash: '回收站', legal: '法律信息', about: '关于' };
+    const names = { home: '桌面', library: '卡库', ledger: '账本', collection: '合集', card: '卡片', edit: '编辑', import: '导入', share: '分享', me: '我', compare: '比价', account: '账户', addkey: '添加账户', trash: '回收站', social: '好友与群聊', chat: '聊天', legal: '法律信息', about: '关于' };
     document.title = 'izyAether v2 · ' + (names[r.name] || r.name);
     V2.ghDirty = false;
   };

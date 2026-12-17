@@ -33,7 +33,7 @@
     return {
       profile: profile, auth: auth, logged: logged, plan: p,
       name: profile.nick || 'Aether 玩家',
-      cards: V2.allPrompts().length, repos: V2.ghRepos().length, friends: 0,
+      cards: V2.allPrompts().length, repos: V2.ghRepos().length, friends: ((V2.state.social && V2.state.social.friends) || []).length,
       lang: lang, langLabel: LANG_LABELS[lang] || lang,
       prefsSet: V2.hasPrefs(),
       backupText: backupText, trash: V2.trashCount(),
@@ -43,7 +43,7 @@
   }
   function rowsHtml(d) {
     const rows = [
-      ['friend', '👥', '好友与分享码', d.friends + ' 位'],
+      ['friend', '👥', '好友与群聊', V2.socialUnread && V2.socialUnread() ? V2.socialUnread() + ' 条新' : ''],
       ['gh', '🐙', 'GitHub 来源', d.repos + ' 个'],
       ['backup', '☁️', '备份与恢复', d.backupText],
       ['trash', '🗑️', '回收站', d.trash + ' 张'],
@@ -147,7 +147,7 @@
   };
   V2.actions.meRow = function (el) {
     const row = el.dataset.row;
-    if (row === 'friend') return openFriendSheet();
+    if (row === 'friend') { V2.go('social'); return; }
     if (row === 'gh') return openGhSheet();
     if (row === 'backup') return openBackupSheet();
     if (row === 'trash') { V2.go('trash?from=me'); return; }
@@ -159,17 +159,16 @@
   };
   function openFriendSheet() {
     const d = meData();
-    const inner = '<div class="sheet-inner"><div class="sheet-head"><span class="sheet-title">好友与分享码</span><button type="button" class="sheet-x" data-sheet-close aria-label="关闭">' + V2.icon('close', 15, 2.4) + '</button></div>' +
-      '<p class="sheet-sub">好友与群组是服务器功能：网页版沿用经典版（需配置服务器）。本页的分享码导入只在本机完成。</p>' +
-      '<div class="me-kv"><span>好友</span><b>' + d.friends + ' 位</b></div>' +
+    const inner = '<div class="sheet-inner"><div class="sheet-head"><span class="sheet-title">分享码与组包</span><button type="button" class="sheet-x" data-sheet-close aria-label="关闭">' + V2.icon('close', 15, 2.4) + '</button></div>' +
+      '<p class="sheet-sub">分享码和组包只在本机导入，不需要服务器。</p>' +
       '<label class="field-label" style="margin-top:14px">粘贴分享码</label><textarea id="meShareCode" class="field" rows="3" placeholder="izy://p/..."></textarea>' +
       '<div class="sheet-btn-row"><button type="button" class="sheet-btn" data-act="meShareCodeImport">导入到卡库</button></div>' +
       '<p class="sheet-sub" style="margin-top:16px">或导入 .json 组包（和手机 PackService 格式互通，好友之间互传）</p>' +
       '<div class="sheet-btn-row"><label class="sheet-btn soft">选择组包文件<input id="mePackFile" type="file" accept=".json,application/json" data-change="mePackFile" hidden></label></div>' +
-      '<div class="sheet-btn-row"><a class="sheet-btn soft" href="../v1.html#mine/friends" target="_blank" rel="noopener">好友与群组（经典版） ↗</a></div>' +
       '</div>';
-    V2.sheet(inner, { label: '好友与分享码' });
+    V2.sheet(inner, { label: '分享码与组包' });
   }
+  V2.openShareImport = openFriendSheet;
   V2.actions.meShareCodeImport = function () {
     const el = document.getElementById('meShareCode');
     const code = el ? el.value.trim() : '';
