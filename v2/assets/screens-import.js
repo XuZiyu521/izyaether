@@ -218,7 +218,7 @@
       const bg = V2.cardGradient({ title: it.title, category: '' }, i);
       html += '<button type="button" class="wc' + (sel ? ' sel' : '') + (imp ? ' imported' : '') + '" data-act="importPick" data-i="' + i + '" aria-pressed="' + (sel ? 'true' : 'false') + '"' + (imp ? ' disabled' : '') +
         ' style="transform:rotateY(' + p.a + 'deg) translateZ(-320px) translateY(' + p.y + 'px);background:' + bg + '">' +
-        '<span class="stk wc-emoji">' + esc(V2.coverEmoji({ title: it.title, category: '' })) + '</span>' +
+        '<span class="stk wc-emoji">' + V2.coverGlyph({ title: it.title, category: '' }) + '</span>' +
         '<span class="wc-title">' + esc(it.title) + '</span>' + (imp ? '<span class="wc-check" aria-hidden="true">' + V2.icon('check', 12, 2.6) + '</span>' : '') + '</button>';
     });
     return html;
@@ -231,7 +231,7 @@
       const sel = !!s.selected[i] && !imp;
       const bg = V2.cardGradient({ title: it.title, category: '' }, i);
       html += '<button type="button" class="wc wc-flat' + (sel ? ' sel' : '') + (imp ? ' imported' : '') + '" data-act="importPick" data-i="' + i + '" aria-pressed="' + (sel ? 'true' : 'false') + '"' + (imp ? ' disabled' : '') + ' style="background:' + bg + '">' +
-        '<span class="stk wc-emoji">' + esc(V2.coverEmoji({ title: it.title, category: '' })) + '</span><span class="wc-title">' + esc(it.title) + '</span>' + (imp ? '<span class="wc-check" aria-hidden="true">' + V2.icon('check', 12, 2.6) + '</span>' : '') + '</button>';
+        '<span class="stk wc-emoji">' + V2.coverGlyph({ title: it.title, category: '' }) + '</span><span class="wc-title">' + esc(it.title) + '</span>' + (imp ? '<span class="wc-check" aria-hidden="true">' + V2.icon('check', 12, 2.6) + '</span>' : '') + '</button>';
     });
     return html;
   }

@@ -493,7 +493,7 @@
     const from = (ctx && ctx.params && ctx.params.from) || 'me';
     const rows = items.length ? items.map(function (p) {
       const title = p.title || p.originTitle || p.origin_title || '未命名卡片';
-      return '<div class="trash-item"><span class="stk trash-emoji">' + esc(V2.coverEmoji(p)) + '</span>' +
+      return '<div class="trash-item"><span class="stk trash-emoji">' + V2.coverGlyph(p, true) + '</span>' +
         '<div class="trash-main"><b>' + esc(title) + '</b><span>' + (p.builtin ? '内置卡' : '我的卡') + ' · 删除于 ' + (p.deletedAt ? V2.monthDay(p.deletedAt) : '—') + '</span></div>' +
         '<button type="button" class="trash-btn" data-act="trashRestore" data-id="' + esc(p.id) + '">恢复</button>' +
         '<button type="button" class="trash-x" data-act="trashPurge" data-id="' + esc(p.id) + '" aria-label="彻底删除">' + V2.icon('trash', 16, 2) + '</button></div>';

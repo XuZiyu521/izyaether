@@ -11,6 +11,15 @@
     { name: '紫', c: '#6b5cf0', glow: 'rgba(107,92,240,.38)' },
     { name: '墨', c: '#2a2a30', glow: 'rgba(255,255,255,.1)' }
   ];
+  /* 简约卡面用的低饱和色板（皮革、藏青、橄榄、灰紫、石墨） */
+  const MUTED_PALETTES = [
+    { name: '皮革', c: '#8c4f3a', glow: 'rgba(140,79,58,.32)' },
+    { name: '藏青', c: '#2f3b55', glow: 'rgba(80,100,140,.3)' },
+    { name: '橄榄', c: '#4e5944', glow: 'rgba(110,125,95,.3)' },
+    { name: '灰紫', c: '#4b4763', glow: 'rgba(110,100,150,.3)' },
+    { name: '石墨', c: '#2c2e33', glow: 'rgba(255,255,255,.1)' }
+  ];
+  function pals() { return V2.cardStyle() === 'minimal' ? MUTED_PALETTES : PALETTES; }
   V2.state = V2.state || {};
   V2.state.share = V2.state.share || { cardId: '', t: 0, c: 0 };
 
@@ -29,27 +38,27 @@
   }
   function baseColor(card) {
     const cat = card && card.category ? card.category : '';
-    if (cat && cat !== '未分类' && (V2.CAT_COLORS[cat] || V2.customCats().indexOf(cat) >= 0)) return V2.catColor(cat);
-    const pal = V2.CUSTOM_COLORS;
+    if (cat && cat !== '未分类' && (V2.CAT_COLORS[cat] || V2.MUTED_COLORS[cat] || V2.customCats().indexOf(cat) >= 0)) return V2.catColor(cat);
+    const pal = V2.customColors();
     return pal[V2.hash(((card && card.id) || '') + '|' + ((card && card.title) || '')) % pal.length];
   }
   function nearestPalette(card) {
     const b = hexRgb(baseColor(card));
     let best = 0, bestD = Infinity;
-    PALETTES.forEach(function (p, i) {
+    pals().forEach(function (p, i) {
       const q = hexRgb(p.c);
       const d = Math.pow(b.r - q.r, 2) + Math.pow(b.g - q.g, 2) + Math.pow(b.b - q.b, 2);
       if (d < bestD) { bestD = d; best = i; }
     });
     /* 太暗的颜色放在剧场黑上会融进背景，默认换成第一个亮色 */
-    const q = hexRgb(PALETTES[best].c);
+    const q = hexRgb(pals()[best].c);
     if (0.299 * q.r + 0.587 * q.g + 0.114 * q.b < 70) return 0;
     return best;
   }
   function grad(c) { return 'linear-gradient(160deg,' + c + ',' + c + 'cc)'; }
   function palette() {
     const st = V2.state.share;
-    return PALETTES[st.c] || PALETTES[0];
+    return pals()[st.c] || pals()[0];
   }
   function codeDisplay(code) {
     const s = String(code || '');
@@ -154,7 +163,7 @@
     <button type="button" class="tp tpl-card" id="shareCardTpl" data-act="shareTpl" data-i="0" aria-label="卡片模板" style="background:${g}">
       <span class="tpl-card-inner">
         <span class="tp-kind">${esc(type)} · ${esc(cat)}</span>
-        <span class="stk tp-emoji">${esc(V2.coverEmoji(card))}</span>
+        <span class="stk tp-emoji">${V2.coverGlyph(card)}</span>
         <span class="tp-title">${esc(card.title)}</span>
         <span class="tp-bottom">
           <span class="tp-hint">长按识别<br>存进你的卡库</span>
@@ -166,7 +175,7 @@
       <span class="tpl-long-inner">
         <span class="tl-head" id="shareLongHead" style="background:${g}">
           <b>${esc(shortTitle(card))}<br>怎么用</b>
-          <span class="stk tl-emoji">${esc(V2.coverEmoji(card))}</span>
+          <span class="stk tl-emoji">${V2.coverGlyph(card)}</span>
         </span>
         ${steps.map(function (s, i) {
           return '<span class="tl-step"><b>' + (i + 1) + '</b><span class="tl-step-txt"><b>' + esc(s.h) + '</b><br><span>' + esc(s.t) + '</span></span></span>';
@@ -185,7 +194,7 @@
     </button>
   </div>
   <div class="share-palette" id="sharePalette" role="group" aria-label="色板">
-    ${PALETTES.map(function (p, i) { return '<button type="button" class="sw" data-act="sharePalette" data-i="' + i + '" aria-label="' + esc(p.name) + '" style="background:' + p.c + '"></button>'; }).join('')}
+    ${pals().map(function (p, i) { return '<button type="button" class="sw" data-act="sharePalette" data-i="' + i + '" aria-label="' + esc(p.name) + '" style="background:' + p.c + '"></button>'; }).join('')}
   </div>
   <div class="share-bar g">
     <button type="button" class="tgt" data-act="shareSave"><span class="tgt-ic tgt-white">${V2.icon('download', 21, 2.2)}</span>存图</button>
@@ -204,7 +213,7 @@
   }
   function paintShare() {
     const st = V2.state.share;
-    const pal = PALETTES[st.c] || PALETTES[0];
+    const pal = pals()[st.c] || pals()[0];
     document.querySelectorAll('#shareFan .tp').forEach(function (el) {
       const i = Number(el.dataset.i);
       const d = ((i - st.t) % 3 + 3) % 3;
@@ -242,7 +251,7 @@
   };
   V2.actions.sharePalette = function (el) {
     const i = Number(el.dataset.i);
-    if (!(i >= 0 && i < PALETTES.length)) return;
+    if (!(i >= 0 && i < pals().length)) return;
     V2.state.share.c = i;
     paintShare();
   };
@@ -324,6 +333,21 @@
     return lines;
   }
   function emojiFont(size) { return size + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Noto Sans SC",sans-serif'; }
+  /* 简约卡面：细线圆环 + 衬线字，与页面上的 .mono 一致 */
+  function drawCover(ctx, card, x, y, size) {
+    if (V2.cardStyle() !== 'minimal') { drawEmoji(ctx, V2.coverEmoji(card), x, y, size, true); return; }
+    const r = size * 0.48;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.22)';
+    ctx.beginPath(); ctx.arc(x, y, r - 4, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.font = '400 ' + Math.round(size * 0.5) + 'px "Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(V2.monoChar(card), x, y + size * 0.02);
+    ctx.restore();
+  }
   function drawEmoji(ctx, emoji, x, y, size, shadow) {
     ctx.save();
     if (shadow) ctx.filter = 'drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 12px 12px rgba(0,0,0,.3))';
@@ -380,7 +404,7 @@
     const lines = wrapText(ctx, card.title, 188, 2);
     const baseY = 232;
     lines.forEach(function (line, i) { ctx.fillText(line, 16, baseY - (lines.length - 1 - i) * 27); });
-    drawEmoji(ctx, V2.coverEmoji(card), 110, 130, 96, true);
+    drawCover(ctx, card, 110, 112, 96);
     drawQR(ctx, code, 160, 240, 44);
     ctx.fillStyle = '#fff'; ctx.globalAlpha = 0.85; ctx.font = '500 11px "Noto Sans SC"'; ctx.textBaseline = 'top';
     ctx.fillText('长按识别', 16, 240);
@@ -400,7 +424,7 @@
     ctx.fillStyle = '#fff'; ctx.font = '900 19px "Noto Sans SC"'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
     const hl = wrapText(ctx, shortTitle(card) + '\n怎么用', 128, 2);
     hl.forEach(function (l, i) { ctx.fillText(l, 26, 26 + i * 22); });
-    drawEmoji(ctx, V2.coverEmoji(card), 174, 64, 44, true);
+    drawCover(ctx, card, 174, 64, 44);
     /* steps */
     const steps = shareSteps(card);
     let y = 118;

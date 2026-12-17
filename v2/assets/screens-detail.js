@@ -108,7 +108,7 @@
   <div id="detailScroll" class="detail-scroll scroll">
     <div class="detail-hero">
       <div class="detail-hero-obj" id="detailHero">
-        <span class="stk-detail detail-emoji">${esc(emoji)}</span>
+        <span class="stk-detail detail-emoji">${V2.coverGlyph(card, true)}</span>
         ${useBadge(card)}
         ${edited ? '<span class="detail-edit-badge">我改过 · v' + version + '</span>' : ''}
       </div>

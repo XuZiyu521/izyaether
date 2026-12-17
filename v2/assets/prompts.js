@@ -101,6 +101,19 @@
   V2.coverEmoji = function (card) {
     return COVER_POOL[V2.coverIndex(card) % COVER_POOL.length];
   };
+  /* 简约卡面的印章字：取标题第一个字（跳过空格和标点，英文转大写）；同一分类里每张卡也能区分开 */
+  V2.monoChar = function (card) {
+    const src = String((card && card.title) || (card && card.category) || '·');
+    const m = src.replace(/^[\s\p{P}\p{S}]+/u, '');
+    const ch = Array.from(m)[0] || '·';
+    return ch.toUpperCase();
+  };
+  /* 卡面图标：贴纸风格给 emoji；简约风格给细线圆环 + 衬线字。solid=true 时自带卡色底（放在纸面/空白处用） */
+  V2.coverGlyph = function (card, solid) {
+    if (V2.cardStyle() !== 'minimal') return V2.esc(V2.coverEmoji(card));
+    const bg = solid ? ' style="background:' + V2.cardGradient(card) + '"' : '';
+    return '<i class="mono' + (solid ? ' solid' : '') + '"' + bg + '><b>' + V2.esc(V2.monoChar(card)) + '</b></i>';
+  };
   V2.setCoverIndex = function (card, idx) {
     const n = COVER_POOL.length;
     idx = ((Math.round(Number(idx) || 0) % n) + n) % n;
@@ -134,8 +147,9 @@
     const cat = card && card.category ? card.category : '';
     const known = !!(V2.CAT_COLORS[cat]) || (cat && V2.customCats().indexOf(cat) >= 0);
     if (cat && cat !== '未分类' && known) return V2.catGradient(cat);
-    const pal = V2.CUSTOM_COLORS;
+    const pal = V2.customColors();
     const ix = (index === undefined || index === null) ? (V2.hash((card && card.title) || (card && card.id) || 'uncat') % pal.length) : (Math.abs(Number(index)) % pal.length);
+    if (V2.cardStyle() === 'minimal') return V2.materialGradient(pal[ix]);
     return 'linear-gradient(160deg,' + pal[ix] + ',' + pal[ix] + 'cc),' + V2.solidUnder(pal[ix]);
   };
 
@@ -1308,6 +1322,6 @@
     V2.sheet(html, { label: '卡片菜单' });
   };
   V2.emojiOrIcon = function (card) {
-    return '<span class="menu-emoji">' + V2.esc(V2.coverEmoji(card)) + '</span>';
+    return '<span class="menu-emoji">' + V2.coverGlyph(card, true) + '</span>';
   };
 })();

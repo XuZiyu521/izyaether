@@ -76,6 +76,8 @@
       '</div></div>' +
       '<section class="me-panel">' +
       '<div class="segwrap me-themes">' + THEMES.map(function (t) { return '<button type="button" class="seg' + (d.themeRaw === t[0] ? ' on' : '') + '" data-act="meTheme" data-mode="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<span class="me-3dlabel">卡面</span>' +
+      '<div class="segwrap me-cardstyle">' + [['minimal', '简约'], ['sticker', '贴纸']].map(function (t) { return '<button type="button" class="seg' + (V2.cardStyle() === t[0] ? ' on' : '') + '" data-act="meCardStyle" data-style="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<label class="me-glass"><span class="me-glasslbl"><span>玻璃 · 清透</span><b id="meGlassVal">' + d.glass + '</b><span>磨砂</span></span>' +
       '<input id="meGlass" type="range" min="0" max="100" value="' + d.glass + '" data-input="meGlass" aria-label="玻璃强度"></label>' +
       '<span class="me-3dlabel">3D 强度</span>' +
@@ -102,6 +104,10 @@
     const theme = V2.themeFor('me');
     V2.applyStageChrome(theme);
     document.querySelectorAll('.me-themes .seg').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === mode); });
+  };
+  V2.actions.meCardStyle = function (el) {
+    V2.setCardStyle(el.dataset.style);
+    document.querySelectorAll('.me-cardstyle .seg').forEach(function (b) { b.classList.toggle('on', b.dataset.style === V2.cardStyle()); });
   };
   V2.inputs.meGlass = function (el) {
     const v = V2.setGlassLevel(el.value);

@@ -13,14 +13,14 @@
   function ringCardHtml(card, i) {
     const bg = V2.cardGradient(card, i);
     return '<a class="rc" href="#/card/' + encodeURIComponent(card.id) + '?from=home" data-act="openCard" data-id="' + esc(card.id) + '" data-from="home" aria-label="' + esc(card.title) + '" style="transform:rotateY(' + (i * 30) + 'deg) translateZ(178px)">' +
-      '<span class="fc" style="background:' + bg + '"><span class="stk ring-emoji">' + esc(V2.coverEmoji(card)) + '</span><span class="ring-name">' + esc(card.title) + '</span></span>' +
-      '<span class="fc bk" aria-hidden="true" style="background:' + bg + '"><span class="ring-emoji bk">' + esc(V2.coverEmoji(card)) + '</span></span>' +
+      '<span class="fc" style="background:' + bg + '"><span class="stk ring-emoji">' + V2.coverGlyph(card) + '</span><span class="ring-name">' + esc(card.title) + '</span></span>' +
+      '<span class="fc bk" aria-hidden="true" style="background:' + bg + '"><span class="ring-emoji bk">' + V2.coverGlyph(card) + '</span></span>' +
       '</a>';
   }
   function ribbonCardHtml(card) {
     const bg = V2.cardGradient(card);
     return '<a class="ribbon-card" href="#/card/' + encodeURIComponent(card.id) + '?from=home" data-act="openCard" data-id="' + esc(card.id) + '" data-from="home" style="background:' + bg + '">' +
-      '<span class="stk ring-emoji">' + esc(V2.coverEmoji(card)) + '</span><span class="ring-name">' + esc(card.title) + '</span></a>';
+      '<span class="stk ring-emoji">' + V2.coverGlyph(card) + '</span><span class="ring-name">' + esc(card.title) + '</span></a>';
   }
   function ringHtml() {
     const ring = V2.homeRing();
@@ -177,7 +177,7 @@
     }
     panel.innerHTML = '<div class="hs-head">最像的 ' + list.length + ' 张</div>' + list.slice(0, 5).map(function (p) {
       return '<button type="button" class="hs-row" data-act="openCard" data-id="' + esc(p.id) + '" data-from="home">' +
-        '<span class="hs-emoji">' + esc(V2.coverEmoji(p)) + '</span>' +
+        '<span class="hs-emoji">' + V2.coverGlyph(p, true) + '</span>' +
         '<span class="hs-main"><b>' + esc(p.title) + '</b><i>' + esc(V2.typeLabelCn(p) + ' · ' + (p.category || '未分类')) + '</i></span>' +
         '<span class="hs-go">' + V2.icon('chev', 14, 2.2) + '</span></button>';
     }).join('');
@@ -217,7 +217,7 @@
     return '<button type="button" class="lib-card' + (on ? ' is-sel' : '') + '" data-act="openCard" data-id="' + esc(p.id) + '" data-from="library" aria-pressed="' + (on ? 'true' : 'false') + '" style="background:' + bg + '">' +
       '<span class="lib-kind">' + esc(V2.typeLabel(p)) + '</span>' +
       (p.fav ? '<span class="lib-fav" aria-label="已收藏">★</span>' : '') +
-      '<span class="lib-emoji stk">' + esc(V2.coverEmoji(p)) + '</span>' +
+      '<span class="lib-emoji stk">' + V2.coverGlyph(p) + '</span>' +
       '<span class="lib-title">' + esc(p.title) + '</span>' +
       '<span class="lib-check" aria-hidden="true">' + V2.icon('check', 14, 2.8) + '</span>' +
       '</button>';
@@ -639,13 +639,13 @@
       const bg = V2.cardGradient(p, i);
       return '<button type="button" class="cf" data-act="flowPick" data-idx="' + i + '" aria-label="' + esc(p.title) + '" style="background:' + bg + '">' +
         '<span class="cf-kind">' + esc(V2.typeLabel(p)) + '</span>' +
-        '<span class="cf-emoji stk3">' + esc(V2.coverEmoji(p)) + '</span>' +
+        '<span class="cf-emoji stk3">' + V2.coverGlyph(p) + '</span>' +
         '<span class="cf-title">' + esc(p.title) + '</span>' +
         '<span class="cf-note">' + esc(p.note || '') + '</span>' +
         '</button>';
     }).join('');
     const thumbs = list.map(function (p, i) {
-      return '<button type="button" class="th" data-act="flowPick" data-idx="' + i + '" aria-label="' + esc(p.title) + '" style="background:' + V2.catColor(p.category) + '">' + esc(V2.coverEmoji(p)) + '</button>';
+      return '<button type="button" class="th" data-act="flowPick" data-idx="' + i + '" aria-label="' + esc(p.title) + '" style="background:' + V2.catColor(p.category) + '">' + V2.coverGlyph(p) + '</button>';
     }).join('');
     const html = '<div class="screen grad collection" data-screen="collection">' +
       '<header class="coll-top">' +

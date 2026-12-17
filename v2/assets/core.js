@@ -103,12 +103,27 @@
     const cats = store.get(V2.LS.cats, []);
     return Array.isArray(cats) ? cats.filter(function (x) { return typeof x === 'string' && x; }) : [];
   };
+  /* 「简约」卡面用的低饱和材质色：皮革、藏青、石墨、橄榄……（用户 2026-12-17：不要卡通贴纸，要写实、简约、高级） */
+  V2.MUTED_COLORS = {
+    '写作': '#8c4f3a', '科研论文': '#2f3b55', '改代码': '#2c2e33', 'AI 前沿': '#4b4763',
+    '职场': '#1e1e21', '学习': '#35535e', '生活': '#4e5944', '翻译': '#74485a', '数据分析': '#86703f'
+  };
+  V2.MUTED_CUSTOM = ['#6d5848', '#475a50', '#7a4d3e'];
+  V2.cardStyle = function () { return V2.getPrefs().cardStyle === 'sticker' ? 'sticker' : 'minimal'; };
+  V2.setCardStyle = function (v) {
+    V2.patchPrefs({ cardStyle: v === 'sticker' ? 'sticker' : 'minimal' });
+    const stage = document.getElementById('stage');
+    if (stage) stage.dataset.cards = V2.cardStyle();
+  };
+  V2.customColors = function () { return V2.cardStyle() === 'minimal' ? V2.MUTED_CUSTOM : V2.CUSTOM_COLORS; };
   V2.catColor = function (cat) {
-    if (V2.CAT_COLORS[cat]) return V2.CAT_COLORS[cat];
+    const map = V2.cardStyle() === 'minimal' ? V2.MUTED_COLORS : V2.CAT_COLORS;
+    if (map[cat]) return map[cat];
     const custom = V2.customCats();
     let i = custom.indexOf(cat);
     if (i < 0) i = 0;
-    return V2.CUSTOM_COLORS[i % V2.CUSTOM_COLORS.length];
+    const pal = V2.customColors();
+    return pal[i % pal.length];
   };
   /* 渐变尾部是半透明的；垫一层「主色混 20% 白」的实色，叠放时后面的卡不会透出来，单张看起来和原来一样 */
   V2.solidUnder = function (c) {
@@ -117,8 +132,17 @@
     const ch = [0, 2, 4].map(function (k) { return Math.round(parseInt(v.slice(k, k + 2), 16) * 0.8 + 255 * 0.2); });
     return 'rgb(' + ch.join(',') + ')';
   };
+  /* 简约卡面：左上微微受光、右下略压暗，像真实卡纸，不透明 */
+  V2.materialGradient = function (c) {
+    const h = String(c || '#888').replace('#', '');
+    const mix = function (t, k) {
+      return 'rgb(' + [0, 2, 4].map(function (j) { const v = parseInt(h.slice(j, j + 2), 16); return Math.round(v + (t - v) * k); }).join(',') + ')';
+    };
+    return 'linear-gradient(155deg,' + mix(255, 0.10) + ' 0%,' + c + ' 55%,' + mix(0, 0.12) + ' 100%)';
+  };
   V2.catGradient = function (cat, alpha) {
     const c = V2.catColor(cat);
+    if (V2.cardStyle() === 'minimal') return V2.materialGradient(c);
     return 'linear-gradient(160deg,' + c + ',' + c + (alpha || 'cc') + '),' + V2.solidUnder(c);
   };
   /* 分类中文标签：与 app-data.json 一致；未分类统一 */
@@ -229,12 +253,12 @@
     if (v === 'light' || v === 'paper') return 'paper';
     if (v === 'dark') return 'dark';
     if (v === 'system') return 'system';
-    /* 沿用旧网页/旧 App 的默认深色（用户 2026-12-14 定过“默认打开应为深色”），
-       也与设计源 V-Me 的 theme:1 一致；没存过主题时不额外强制纸面。 */
-    return 'dark';
+    /* 用户 2026-12-17 改为默认纸面（此前 12-14 定的是深色）；深色仍可在「我」里切换 */
+    return 'paper';
   };
   V2.themeFor = function (screenName) {
-    if (screenName === 'home' || screenName === 'import' || screenName === 'share') return 'dark';
+    /* 桌面跟随主题（用户 2026-12-17 要纸面）；导入弧墙和分享是「舞台」，固定深色 */
+    if (screenName === 'import' || screenName === 'share') return 'dark';
     if (screenName === 'collection') return 'paper';
     const raw = V2.themeRaw();
     if (raw === 'dark') return 'dark';
@@ -258,6 +282,7 @@
     const stage = document.getElementById('stage');
     if (!stage) return;
     stage.dataset.theme = theme === 'dark' ? 'dark' : 'paper';
+    stage.dataset.cards = V2.cardStyle();
     stage.style.setProperty('--g', String(V2.glassLevel()));
     if (document.body) document.body.style.setProperty('--page-bg', theme === 'dark' ? '#050506' : '#efede8');
   };

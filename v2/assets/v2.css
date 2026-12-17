@@ -972,3 +972,41 @@ button.import-pill{cursor:pointer}
 /* 「从空白开始」在弧墙顶部单独一张，不在 3D 行里（设计稿没画，交接说明要求顶部第一项） */
 .import-blank{position:absolute!important;left:16px!important;top:100px!important;width:80px!important;height:104px!important;z-index:6;transform:none!important;filter:none!important;background:linear-gradient(160deg,#2a2a30,#1c1c20);box-shadow:0 14px 24px -10px rgba(0,0,0,.8);padding:8px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#fff;border:0}
 .tok{display:inline;padding:0 6px;border-radius:6px;background:var(--ink);color:var(--on-ink);font-weight:700;white-space:nowrap}
+
+/* ══════════ 简约卡面（默认；「我」里可切回贴纸）用户 2026-12-17：写实、简约、高级 ══════════ */
+.mono{display:inline-grid;place-items:center;width:1.18em;height:1.18em;border-radius:50%;font-style:normal;color:rgba(255,255,255,.93);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),inset 0 0 0 .07em rgba(255,255,255,0),inset 0 0 0 calc(.07em + 1px) rgba(255,255,255,.2)}
+.mono b{font:400 .6em/1 "Songti SC","STSong","Noto Serif SC","Source Han Serif SC","Noto Serif CJK SC",serif;letter-spacing:0;transform:translateY(.02em)}
+.mono.solid{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),inset 0 0 0 .07em rgba(255,255,255,0),inset 0 0 0 calc(.07em + 1px) rgba(255,255,255,.16),0 .12em .3em -.08em rgba(30,20,10,.35)}
+#stage .stk:has(> .mono),#stage .stk3:has(> .mono),#stage .stk-detail:has(> .mono),#stage .lib-card .stk:has(> .mono){filter:none}
+.lib-emoji:has(> .mono){font-size:calc(var(--fs,44px) * .82)}
+.cf-emoji:has(> .mono){font-size:84px}
+.detail-emoji:has(> .mono){font-size:118px}
+.tp-emoji:has(> .mono){font-size:74px}
+.th:has(> .mono){font-size:22px}
+.th .mono{box-shadow:none}
+.hs-emoji:has(> .mono),.menu-emoji:has(> .mono),.trash-emoji:has(> .mono){background:none;font-size:30px}
+#stage[data-cards="minimal"] .lib-card,#stage[data-cards="minimal"] .fc,#stage[data-cards="minimal"] .cf,#stage[data-cards="minimal"] .tpl-card,#stage[data-cards="minimal"] .ed-cover{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.06),0 1px 2px rgba(20,15,10,.18),0 14px 28px -14px rgba(20,15,10,.45)}
+#stage[data-cards="minimal"] .lib-title{font-weight:600;letter-spacing:.01em}
+#stage[data-cards="minimal"] .lib-kind{font-weight:500;letter-spacing:.14em;opacity:.62}
+.me-cardstyle{margin-top:8px;height:36px}
+.me-cardstyle .seg{height:32px;border-radius:16px;font-size:12.5px}
+
+/* 桌面 · 纸面版（用户 2026-12-17：默认纸面；剧场黑仍可在「我」里选） */
+#stage[data-theme="paper"] .home{background-color:var(--bg);background-image:var(--dots);background-size:18px 18px;color:var(--ink)}
+#stage[data-theme="paper"] .home-glow{background:radial-gradient(circle,rgba(255,255,255,.75),transparent 65%)}
+#stage[data-theme="paper"] .home-title p,#stage[data-theme="paper"] .home-empty,#stage[data-theme="paper"] .home-cap span{color:var(--muted)}
+#stage[data-theme="paper"] .home .ava,#stage[data-theme="paper"] .home-plus{background:var(--ink);color:var(--on-ink)}
+#stage[data-theme="paper"] .home-cap{background:rgba(255,255,255,.62);border-color:rgba(20,20,20,.07);box-shadow:inset 0 1px 0 #fff,0 10px 24px -16px rgba(40,30,20,.35)}
+#stage[data-theme="paper"] .home-search{color:var(--ink)}
+#stage[data-theme="paper"] .home-search input{color:var(--ink)}
+#stage[data-theme="paper"] .home-search input::placeholder{color:var(--muted)}
+#stage[data-theme="paper"] .rc .fc{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 30px -16px rgba(40,30,20,.55)}
+#stage[data-theme="paper"] .rc .fc.bk{filter:brightness(.82) saturate(.7)}
+#stage[data-theme="paper"] .home-suggest{background:#fbfaf7;color:var(--ink);border-color:rgba(20,20,20,.08);box-shadow:0 30px 60px -24px rgba(40,30,20,.45)}
+#stage[data-theme="paper"] .hs-row{color:var(--ink)}
+#stage[data-theme="paper"] .hs-head{color:var(--faint)}
+/* 简约模式下，「我」页的装饰性 emoji 也收敛：去掉贴纸描边、转灰 */
+#stage[data-cards="minimal"] .me-card-emoji{display:none}
+#stage[data-cards="minimal"] .me-emoji{filter:grayscale(1) contrast(.9);opacity:.72}

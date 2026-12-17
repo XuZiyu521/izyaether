@@ -238,7 +238,7 @@
       '<div class="ed-scroll" id="edScroll">' +
       '<div class="ed-cardhead">' +
       '<button type="button" class="ed-cover" data-act="edCover" aria-label="换一个封面" style="background:' + coverBg + '">' +
-      '<span class="stk ed-cover-emoji' + (st.wobble ? ' wob' : '') + '">' + esc(emoji) + '</span>' +
+      '<span class="stk ed-cover-emoji' + (st.wobble ? ' wob' : '') + '">' + (V2.cardStyle() === 'minimal' ? V2.coverGlyph({ title: st.draft.title, category: st.draft.category }) : esc(emoji)) + '</span>' +
       '<span class="ed-cover-btn">↻</span></button>' +
       '<div class="ed-meta">' +
       '<span class="ed-source">' + esc(sourceLine) + '</span>' +
