@@ -330,8 +330,8 @@
     area.classList.toggle('mode-grid', mode === 0);
     area.classList.toggle('mode-hall', mode === 3);
     area.classList.toggle('mode-3d', mode !== 0);
-    area.style.perspective = mode === 0 ? 'none' : '900px';
-    area.style.perspectiveOrigin = mode === 3 ? '50% 25%' : '';
+    area.style.perspective = mode === 0 ? 'none' : (mode === 3 ? '560px' : '900px');
+    area.style.perspectiveOrigin = mode === 3 ? '50% 30%' : '';
     area.style.overflowY = mode === 0 ? 'auto' : 'hidden';
     inner.style.position = mode === 0 ? 'relative' : 'absolute';
     inner.style.inset = mode === 0 ? '' : '0';
@@ -366,17 +366,19 @@
       st.hallCur = V2.clamp(Math.round(Number(st.hallCur) || 0), 0, Math.max(0, n - 1));
       if (typeof st.hallCol !== 'number' || !isFinite(st.hallCol)) st.hallCol = Math.floor(st.hallCur / 3);
       st.hallCol = V2.clamp(st.hallCol, 0, maxCol);
-      const R = 320, Z0 = 330, STEP = 18;
+      /* 弯得更深（用户 2026-12-17：展厅不够立体，后面弯曲幅度大一点）：半径小、每列角度大，两边的墙明显朝人包过来；越靠边越暗 */
+      const R = 240, Z0 = 300, STEP = 26;
       cards.forEach(function (el, i) {
         const col = Math.floor(i / 3), row = i % 3;
         const a = (col - st.hallCol) * STEP;
-        const on = Math.abs(a) <= 52;
+        const on = Math.abs(a) <= 80;
         const rad = a * Math.PI / 180;
         const x = 195 - 50 + R * Math.sin(rad), z = -Z0 + R * (1 - Math.cos(rad)), y = -16 + row * 142;
         el.style.width = '100px'; el.style.height = '134px'; el.style.setProperty('--fs', '40px');
         el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y + 'px,' + z.toFixed(1) + 'px) rotateY(' + (-a).toFixed(1) + 'deg)';
         el.style.zIndex = String(10 - Math.abs(Math.round(a / STEP)));
-        el.style.opacity = on ? (i === st.hallCur ? '1' : '.78') : '0';
+        el.style.setProperty('--hdim', on ? (Math.min(1, Math.abs(a) / 80) * .5).toFixed(2) : '0');
+        el.style.opacity = on ? (i === st.hallCur ? '1' : '.9') : '0';
         el.style.visibility = on ? 'visible' : 'hidden';
         el.style.pointerEvents = on ? 'auto' : 'none';
         el.classList.toggle('hall-on', i === st.hallCur);
@@ -401,7 +403,7 @@
     if (mode !== 3) {
       const hf = document.getElementById('hallFeature');
       if (hf) hf.hidden = true;
-      cards.forEach(function (el) { el.classList.remove('hall-on'); });
+      cards.forEach(function (el) { el.classList.remove('hall-on'); el.style.removeProperty('--hdim'); });
     }
     if (inner.querySelector('.lib-empty')) {
       inner.style.height = mode === 0 ? '580px' : '100%';
