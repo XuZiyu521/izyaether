@@ -83,7 +83,7 @@
       }).join('');
       return '<section class="cg' + (closed ? ' closed' : '') + '" data-vendor="' + esc(g.vendor) + '">' +
         '<button type="button" class="cg-h" data-act="compareGroup" data-vendor="' + esc(g.vendor) + '" aria-expanded="' + (!closed) + '">' +
-        '<span class="cg-dot" style="background:' + V2.vendorColor(g.vendor) + '"></span><span class="cg-name">' + esc(g.vendor) + '</span><span class="cg-count">' + g.models.length + ' 款</span>' +
+        '' + V2.brandIc(g.vendor, 28) + '<span class="cg-name">' + esc(g.vendor) + '</span><span class="cg-count">' + g.models.length + ' 款</span>' +
         '<span class="cg-best">最低 ¥' + g.min.toFixed(2) + ' / 月</span><span class="cg-chev">' + (closed ? '▸' : '▾') + '</span></button>' +
         '<div class="cg-rows">' + rows + '</div></section>';
     }).join('');
@@ -108,7 +108,7 @@
           '<span class="tier-n">' + esc(tierLabel(t)) + '</span><span class="tier-p">' + (already ? '已记' : '+ 记入我的订阅') + '</span></button>';
       }).join('');
       return '<article class="scard" data-hay="' + esc([sub.vendor, sub.product, sub.company, (sub.tiers || []).map(function (t) { return t.name + ' ' + (t.month || '') + ' ' + (t.year || '') + ' ' + (t.benefits || ''); }).join(' ')].join(' ').toLowerCase()) + '">' +
-        '<div class="scard-h"><span class="cg-dot" style="background:' + V2.vendorColor(sub.vendor) + '"></span><div class="scard-t"><b>' + esc(sub.product || sub.vendor) + '</b><span>' + esc(sub.vendor) + (sub.company ? ' · ' + esc(sub.company) : '') + (sub.cnAvailable ? ' · ' + esc(sub.cnAvailable) : '') + '</span></div>' +
+        '<div class="scard-h">' + V2.brandIc(sub.vendor, 36) + '<div class="scard-t"><b>' + esc(sub.product || sub.vendor) + '</b><span>' + esc(sub.vendor) + (sub.company ? ' · ' + esc(sub.company) : '') + (sub.cnAvailable ? ' · ' + esc(sub.cnAvailable) : '') + '</span></div>' +
         (b ? '<span class="scard-best">' + esc(b.tier.name) + '<b>≈¥' + b.cny.toFixed(2) + '/月</b></span>' : '') + '</div>' +
         (tiers ? '<div class="scard-tiers">' + tiers + '</div>' : '<div class="scard-notiers">这一项没有可用的按月价格</div>') + '</article>';
     }).join('');
@@ -439,14 +439,14 @@
     const status = bal === null && k.msg ? '<span class="acc-err">' + esc(k.msg) + '</span>' : '';
     const html = '<div class="screen account" data-screen="account"><header class="ext-top" id="accountTop"><button type="button" class="rb soft" data-act="extBack" data-to="' + esc(from) + '" aria-label="返回">' + V2.icon('close', 18, 2.4) + '</button><span class="ext-title">账户</span><span class="ext-spacer"></span></header>' +
       '<div class="ext-scroll">' +
-      '<div class="ext-card acc-hero"><div class="acc-top"><span class="cg-dot" style="background:' + V2.vendorColor(V2.PRICE_GROUP[k.vendorId] || k.vendorId) + '"></span><b>' + esc(k.alias && k.alias !== '默认' ? k.alias : V2.vendorName(k.vendorId)) + '</b>' + (k.alias && k.alias !== '默认' ? '<span class="acc-vendor">' + esc(V2.vendorName(k.vendorId)) + '</span>' : '') + '<span class="acc-kind">' + (k.manual ? '手动记账' : '自动读余额') + '</span></div>' +
+      '<div class="ext-card acc-hero"><div class="acc-top">' + V2.brandIc(k.vendorId, 30) + '<b>' + esc(k.alias && k.alias !== '默认' ? k.alias : V2.vendorName(k.vendorId)) + '</b>' + (k.alias && k.alias !== '默认' ? '<span class="acc-vendor">' + esc(V2.vendorName(k.vendorId)) + '</span>' : '') + '<span class="acc-kind">' + (k.manual ? '手动记账' : '自动读余额') + '</span></div>' +
       '<div class="acc-balance">' + (bal === null ? '—' : ((k.cur === 'USD' ? '$' : '¥') + V2.fmt2(bal))) + '</div>' + status +
       '<div class="acc-meta"><span>本月消耗 <b>¥' + use.toFixed(2) + '</b></span><span>最近更新 ' + (k.ts ? V2.dateTime(k.ts) : '—') + '</span></div>' +
       '<div class="acc-actions">' + (k.manual ? '' : '<button type="button" class="sheet-btn soft" data-act="accountRefresh">刷新余额</button>') + '<button type="button" class="sheet-btn soft" data-act="accountSheetAlias">改别名</button></div>' +
       '</div>' +
       (k.manual ? '<div class="ext-card"><label class="field-label">手动改余额</label><div class="acc-edit"><input id="accManualBal" class="field" type="text" inputmode="decimal" value="' + (bal === null ? '' : bal) + '"><select id="accManualCur" class="field"><option value="CNY"' + (k.cur !== 'USD' ? ' selected' : '') + '>¥</option><option value="USD"' + (k.cur === 'USD' ? ' selected' : '') + '>$</option></select><button type="button" class="sheet-btn" data-act="accountManualSave">保存</button></div></div>' : '') +
       '<div class="ext-card"><div class="sheet-head"><span class="sheet-title" style="font-size:16px">余额记录</span><span class="small-label">近 ' + hist.length + ' 条</span></div>' + histHtml + '</div>' +
-      (k.manual ? '' : '<div class="ext-card"><label class="field-label">密钥</label><div class="mono acc-key">' + V2.maskKey(k.key) + '</div><p class="form-note">Key 只存在本机，不参与云同步。</p></div>') +
+      (k.manual ? '' : '<div class="ext-card"><label class="field-label">密钥</label><div class="mtext acc-key">' + V2.maskKey(k.key) + '</div><p class="form-note">Key 只存在本机，不参与云同步。</p></div>') +
       '<div class="sheet-btn-row"><button type="button" class="sheet-btn warn" data-act="accountDelete">删除账户</button></div>' +
       '</div></div>';
     return { html: html, bind: function () { const sc = document.querySelector('.ext-scroll'); if (sc) sc.scrollTop = 0; } };

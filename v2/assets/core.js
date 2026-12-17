@@ -328,11 +328,13 @@
   V2.dataError = '';
   V2.loadData = async function () {
     try {
-      const [d, e] = await Promise.all([
+      const [d, e, b] = await Promise.all([
         fetch('../data/app-data.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('app-data HTTP ' + r.status); return r.json(); }),
-        fetch('../data/extra.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
+        fetch('../data/extra.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }),
+        /* 原版的官方品牌图标表（assets/img/bn/*.png，与 App VendorIcon 同源） */
+        fetch('../data/brand.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
       ]);
-      V2.data = d; V2.extra = e || {};
+      V2.data = d; V2.extra = e || {}; V2.brand = b || {};
       V2.dataError = '';
       return true;
     } catch (err) {
@@ -357,6 +359,7 @@
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/>',
     more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+    bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
     bellOff: '<path d="M9 18.5a3 3 0 0 0 6 0"/><path d="M6.5 9.5a5.5 5.5 0 0 1 9.6-3.6M18 10v3.5l1.8 3H8"/><path d="M3 3l18 18"/>',
     pin: '<path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/>',
     check: '<path d="M20 6.5L9.5 17L4.5 12"/>',

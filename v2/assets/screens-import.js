@@ -138,7 +138,7 @@
     return '<div class="screen dark import-screen import-empty" data-screen="import">' +
       '<div class="import-glow" aria-hidden="true"></div>' +
       '<header class="import-top"><button type="button" class="rb g" data-act="importClose" aria-label="关闭">' + V2.icon('close', 18, 2.4) + '</button>' +
-      '<span class="g import-pill static"><span class="mono">GitHub</span></span></header>' +
+      '<span class="g import-pill static"><span class="mtext">GitHub</span></span></header>' +
       '<div class="import-empty-box">' +
       '<div class="stk3 import-empty-ic">🗂️</div>' +
       '<div class="import-empty-title">从 GitHub 读一个仓库</div>' +
@@ -148,7 +148,7 @@
       '<button type="button" class="import-read" data-act="importFetch">读取</button></div>' +
       '<button type="button" class="import-newblank" data-act="importBlank">＋ 从空白开始</button>' +
       (repos.length ? '<div class="import-recent-title">最近读过的仓库</div><div class="import-recent">' + repos.map(function (r) {
-        return '<button type="button" class="import-rep" data-act="importPickRepo" data-repo="' + esc(r.owner + '/' + r.repo) + '"><span class="mono">' + esc(r.owner + '/' + r.repo) + '</span><span class="import-rep-r">' + (r.hasUpdate ? '<i class="upd"></i>有更新 · ' : '') + '★ ' + fmtStars(r.stars) + '</span></button>';
+        return '<button type="button" class="import-rep" data-act="importPickRepo" data-repo="' + esc(r.owner + '/' + r.repo) + '"><span class="mtext">' + esc(r.owner + '/' + r.repo) + '</span><span class="import-rep-r">' + (r.hasUpdate ? '<i class="upd"></i>有更新 · ' : '') + '★ ' + fmtStars(r.stars) + '</span></button>';
       }).join('') + '</div>' : '') +
       '</div></div>';
   }
@@ -157,7 +157,7 @@
     return '<div class="screen dark import-screen import-empty" data-screen="import">' +
       '<div class="import-glow" aria-hidden="true"></div>' +
       '<header class="import-top"><button type="button" class="rb g" data-act="importClose" aria-label="关闭">' + V2.icon('close', 18, 2.4) + '</button>' +
-      '<span class="g import-pill static"><span class="mono">' + esc(s.loadingRepo || 'GitHub') + '</span></span></header>' +
+      '<span class="g import-pill static"><span class="mtext">' + esc(s.loadingRepo || 'GitHub') + '</span></span></header>' +
       '<div class="import-empty-box"><div class="import-spinner" aria-hidden="true"></div><div class="import-empty-title">正在读这个仓库…</div><p>拉 README，拆成卡。</p></div></div>';
   }
   function repoHtml() {
@@ -183,7 +183,7 @@
       '<div class="import-glow" aria-hidden="true"></div>' +
       '<header class="import-top">' +
       '<button type="button" class="rb g" data-act="importClose" aria-label="关闭">' + V2.icon('close', 18, 2.4) + '</button>' +
-      '<button type="button" class="g import-pill" data-act="importRepoSheet"><span class="mono">' + esc(info.owner + '/' + info.repo) + '</span><span class="import-pill-star">★ ' + fmtStars(info.stars) + '</span></button>' +
+      '<button type="button" class="g import-pill" data-act="importRepoSheet"><span class="mtext">' + esc(info.owner + '/' + info.repo) + '</span><span class="import-pill-star">★ ' + fmtStars(info.stars) + '</span></button>' +
       '</header>' +
       '<div class="import-head"><div class="import-title">' + title + '<br>有 ' + items.length + ' 张卡</div><p>点卡片挑选，导入后每张都能随便改</p></div>' +
       '<div class="import-wall' + (depth === 0 ? ' flat' : '') + '" id="importWall">' + wall + '</div>' +

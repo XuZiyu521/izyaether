@@ -1,26 +1,27 @@
 /* izyAether v2「纸与墨」· 可安装 / 离线壳（同源静态资源；不碰厂商 API）
  * network-first：有网永远拿最新文件；没网退最近一次缓存。localStorage 数据由页面自己保管。 */
 'use strict';
-const CACHE = 'izyaether-v2-20261217-30';
+const CACHE = 'izyaether-v2-20261217-36';
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './assets/v2.css?v=20261217zd',
-  './assets/core.js?v=20261217zd',
-  './assets/prompts.js?v=20261217zd',
-  './assets/money.js?v=20261217zd',
-  './assets/screens-home.js?v=20261217zd',
-  './assets/screens-detail.js?v=20261217zd',
-  './assets/screens-share.js?v=20261217zd',
-  './assets/screens-editor.js?v=20261217zd',
-  './assets/screens-import.js?v=20261217zd',
-  './assets/screens-ledger.js?v=20261217zd',
-  './assets/screens-me.js?v=20261217zd',
-  './assets/screens-extra.js?v=20261217zd',
-  './assets/screens-social.js?v=20261217zd',
-  './assets/main.js?v=20261217zd',
+  './assets/v2.css?v=20261217zj',
+  './assets/core.js?v=20261217zj',
+  './assets/prompts.js?v=20261217zj',
+  './assets/money.js?v=20261217zj',
+  './assets/screens-home.js?v=20261217zj',
+  './assets/screens-detail.js?v=20261217zj',
+  './assets/screens-share.js?v=20261217zj',
+  './assets/screens-editor.js?v=20261217zj',
+  './assets/screens-import.js?v=20261217zj',
+  './assets/screens-ledger.js?v=20261217zj',
+  './assets/screens-me.js?v=20261217zj',
+  './assets/screens-extra.js?v=20261217zj',
+  './assets/screens-social.js?v=20261217zj',
+  './assets/main.js?v=20261217zj',
   '../data/app-data.json',
+  '../data/brand.json',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/apple-touch-180.png'

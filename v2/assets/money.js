@@ -413,6 +413,26 @@
     });
     return best;
   };
+  /* 官方品牌图标：平台 id（deepseek / moonshot / anthropic…）或分组名（Kimi / GPT / 豆包…）都能认 */
+  V2.brandLogo = function (x) {
+    const B = V2.brand || {}, logo = B.logo || {}, fg = B.fromGroup || {};
+    if (!x) return '';
+    const raw = String(x).trim();
+    const cands = [V2.PRICE_GROUP[raw], raw, V2.vendorName(raw), raw.split(/[\s（(·]/)[0]];
+    for (let i = 0; i < cands.length; i++) {
+      const c = cands[i]; if (!c) continue;
+      const k = fg[c] || (logo[c.toLowerCase()] ? c.toLowerCase() : '');
+      if (k && logo[k]) return '../assets/img/bn/' + logo[k] + '.png';
+    }
+    return '';
+  };
+  V2.brandIc = function (x, size, cls) {
+    const url = V2.brandLogo(x), s = size || 36;
+    const st = 'width:' + s + 'px;height:' + s + 'px;border-radius:' + Math.round(s * 0.26) + 'px';
+    if (url) return '<span class="bic' + (cls ? ' ' + cls : '') + '" style="' + st + '"><img src="' + url + '" alt="" loading="lazy" decoding="async"></span>';
+    const name = V2.PRICE_GROUP[x] || V2.vendorName(x) || String(x || '?');
+    return '<span class="bic txt' + (cls ? ' ' + cls : '') + '" style="' + st + ';font-size:' + Math.round(s * 0.42) + 'px;background:' + V2.vendorColor(name) + '">' + V2.esc(String(name).charAt(0).toUpperCase()) + '</span>';
+  };
   V2.vendorColor = function (vendor) {
     const map = {
       'DeepSeek': '#3550e8', 'Claude': '#e8573c', '豆包': '#1aa37f', 'Kimi': '#7b62c4', 'GLM': '#2b93a6',
